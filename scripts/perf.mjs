@@ -7,7 +7,7 @@ import net from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import {
   readBudgets,
   measureBundle,
@@ -92,6 +92,45 @@ async function waitForReady(url, timeoutMs = 60000) {
   throw new Error(`preview server did not become ready at ${url} within ${timeoutMs / 1000}s`)
 }
 
+const LIGHTHOUSE_TIMEOUT_MS = 5 * 60 * 1000
+
+function killTree(child) {
+  try {
+    if (process.platform === 'win32') {
+      spawnSync(`taskkill /pid ${child.pid} /T /F`, { shell: true, stdio: 'ignore' })
+    } else {
+      process.kill(-child.pid, 'SIGKILL')
+    }
+  } catch {
+    child.kill('SIGKILL')
+  }
+}
+
+function runLighthouse(command, env, timeoutMs = LIGHTHOUSE_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, {
+      cwd: root,
+      shell: true,
+      stdio: 'inherit',
+      env,
+      detached: process.platform !== 'win32',
+    })
+    const timer = setTimeout(() => {
+      killTree(child)
+      reject(new Error(`Lighthouse collection timed out after ${timeoutMs / 1000}s`))
+    }, timeoutMs)
+    child.once('error', (err) => {
+      clearTimeout(timer)
+      reject(new Error(`Lighthouse collection failed to start: ${err.message}`))
+    })
+    child.once('close', (code) => {
+      clearTimeout(timer)
+      if (code === 0) resolve()
+      else reject(new Error('Lighthouse collection failed (is Chrome installed?)'))
+    })
+  })
+}
+
 async function measureScore() {
   const { preview } = await import('vite')
   const { chromium } = await import('playwright')
@@ -107,13 +146,9 @@ async function measureScore() {
     if (!env.CHROME_PATH) env.CHROME_PATH = chromium.executablePath()
     const outDir = path.join(root, '.lighthouseci')
     fs.rmSync(outDir, { recursive: true, force: true })
-    const lhci = spawnSync(`npx lhci collect --url=${url} --config=lighthouserc.cjs`, {
-      cwd: root,
-      shell: true,
-      stdio: 'inherit',
-      env,
-    })
-    if (lhci.status !== 0) throw new Error('Lighthouse collection failed (is Chrome installed?)')
+    // Asynchronous on purpose: spawnSync would block the event loop that serves the
+    // in-process preview server, deadlocking Lighthouse against it.
+    await runLighthouse(`npx lhci collect --url=${url} --config=lighthouserc.cjs`, env)
     const files = fs.existsSync(outDir)
       ? fs.readdirSync(outDir).filter((f) => /^lhr-.*\.json$/.test(f))
       : []

@@ -40,7 +40,7 @@
     "@axe-core/playwright": "^4.10.1",
     "@cucumber/cucumber": "^11.2.0",
     "@eslint/js": "^9.17.0",
-    "@lhci/cli": "^0.16.1",
+    "@lhci/cli": "0.15.1",
     "@playwright/test": "^1.49.1",
     "@storybook/addon-a11y": "9.1.20",
     "@storybook/addon-vitest": "9.1.20",

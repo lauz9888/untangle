@@ -21,4 +21,6 @@ Waypoint v2 requires a post-deploy smoke test, a browser and viewport matrix, pe
 - CI gains a `performance` job and CD a browser-level `smoke` job (`needs: deploy`, nothing depends on it).
 - CI e2e cost rises (five projects, apt installs). Accepted.
 - `test:perf` depends on Chromium from Playwright (`CHROME_PATH`) for Lighthouse.
+- `@lhci/cli` is pinned exactly to 0.15.1: 0.16.x declares `node >=22.19` (and its `@puppeteer/browsers` needs `>=22.12`), but the project and CI run Node 20. 0.15.1 declares no engines. Revisit on a Node upgrade.
+- `scripts/perf.mjs` runs `lhci` with an async `spawn` (never `spawnSync`, which blocks the event loop serving the in-process preview and deadlocks), under a 5-minute kill-the-tree timeout; the CI job also has `timeout-minutes: 15`.
 - Visual regression remains out of scope (residual risk).
