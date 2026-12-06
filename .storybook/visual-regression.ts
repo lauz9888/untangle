@@ -1,6 +1,6 @@
 import { expect } from 'vitest'
 import { page } from 'vitest/browser'
-import { parseVisualMode, screenshotName, wantsMobile } from './visual-mode'
+import { keepsFocus, parseVisualMode, screenshotName, wantsMobile } from './visual-mode'
 import { UNTANGLE_VIEWPORTS } from './viewports'
 
 // Vitest-only (never imported by preview.ts: real Storybook must not load vitest/browser).
@@ -26,6 +26,10 @@ export const visualAnnotations = {
     style.textContent = 'html, body { min-height: 100vh; overflow: hidden; }'
     document.head.appendChild(style)
     try {
+      if (!keepsFocus(context.parameters as { visual?: { keepFocus?: boolean } } | undefined)) {
+        const active = document.activeElement
+        if (active instanceof HTMLElement && active !== document.body) active.blur()
+      }
       await document.fonts.ready
       await raf()
       await raf()

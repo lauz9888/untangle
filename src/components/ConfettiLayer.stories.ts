@@ -88,5 +88,8 @@ export const Bursting: Story = {
       piece.style.top = `${(id * 7) % 80}vh`
       piece.style.transform = 'none'
     })
+    // The headless browser emulates prefers-reduced-motion: reduce, which hides the whole layer
+    // (display: none); force it visible so the baseline shows the pieces. Assertions are above.
+    ;(layer as HTMLElement).style.display = 'block'
   },
 }

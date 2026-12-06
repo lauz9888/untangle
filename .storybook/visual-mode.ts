@@ -19,6 +19,12 @@ export function screenshotName(storyId: string, viewport: 'desktop' | 'mobile'):
   return `${storyId}-${viewport}`.replace(/-{2,}/g, '-')
 }
 
+// Stories that deliberately capture a focus ring opt in; every other story is captured unfocused
+// so a click in a play function (which leaves :focus-visible set) can't leak a ring into the baseline.
+export function keepsFocus(parameters: { visual?: { keepFocus?: boolean } } | undefined): boolean {
+  return parameters?.visual?.keepFocus === true
+}
+
 export function wantsMobile(parameters: { visual?: { mobile?: boolean } } | undefined): boolean {
   return parameters?.visual?.mobile !== false
 }
