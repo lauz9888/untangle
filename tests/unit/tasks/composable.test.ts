@@ -723,6 +723,40 @@ describe('hydration of invalid stored data', () => {
       expect(tasks.map((t) => t.id)).toEqual([1, 2])
     })
 
+    it('[regression #238] treats an id above MAX_SAFE_INTEGER as invalid so ids stay unique', async () => {
+      const { store } = await loadSeeded([{ id: 17986292357004740, name: '!' }, { name: '!' }])
+      const ids = store.tasks.value.map((t) => t.id)
+      expect(ids).toHaveLength(2)
+      expect(new Set(ids).size).toBe(2)
+      expect(ids.every((id) => Number.isSafeInteger(id))).toBe(true)
+    })
+
+    it('[regression #238] unsafe sub-task ids are reassigned uniquely', async () => {
+      const tasks = await hydrate(
+        validTask({
+          id: 1,
+          subTasks: [
+            { id: 17986292357004740, text: 'a', done: false },
+            { text: 'b', done: false },
+          ],
+        })
+      )
+      const ids = tasks[0]!.subTasks.map((s) => s.id)
+      expect(new Set(ids).size).toBe(2)
+      expect(ids.every((id) => Number.isSafeInteger(id))).toBe(true)
+    })
+
+    it('[regression #238] a stored id of MAX_SAFE_INTEGER never collides with reassigned or next ids', async () => {
+      const { store } = await loadSeeded([
+        { id: Number.MAX_SAFE_INTEGER, name: 'max' },
+        { name: 'no id' },
+      ])
+      const created = store.addTask({ name: 'New', section: 'now' })!
+      const ids = store.tasks.value.map((t) => t.id)
+      expect(new Set(ids).size).toBe(ids.length)
+      expect(ids).toContain(created.id)
+    })
+
     it('addTask after hydrating bad ids gets a finite id above every existing id', async () => {
       const { store } = await loadSeeded([
         without('id'),
