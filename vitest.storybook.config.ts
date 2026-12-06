@@ -23,7 +23,7 @@ export default defineConfig({
       expect: {
         toMatchScreenshot: {
           comparatorName: 'pixelmatch',
-          comparatorOptions: { allowedMismatchedPixelRatio: 0.01 },
+          comparatorOptions: { allowedMismatchedPixels: 50 },
         },
       },
       instances: [{ browser: 'chromium' }],
