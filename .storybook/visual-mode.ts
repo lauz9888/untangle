@@ -14,7 +14,9 @@ export function skipNotice(mode: VisualMode): string | null {
 }
 
 export function screenshotName(storyId: string, viewport: 'desktop' | 'mobile'): string {
-  return `${storyId}-${viewport}`
+  // Vitest's toMatchScreenshot sanitizes names (collapsing '--' to '-'); normalize here so the
+  // on-disk file name is exactly what this returns (single source of truth for the inventory test).
+  return `${storyId}-${viewport}`.replace(/-{2,}/g, '-')
 }
 
 export function wantsMobile(parameters: { visual?: { mobile?: boolean } } | undefined): boolean {

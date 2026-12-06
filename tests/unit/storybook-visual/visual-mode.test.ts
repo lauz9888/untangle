@@ -52,8 +52,17 @@ describe('skipNotice', () => {
 
 describe('screenshotName', () => {
   it('[#241:REQ-002] names desktop and mobile captures distinctly', () => {
-    expect(screenshotName('components-x--y', 'desktop')).toBe('components-x--y-desktop')
-    expect(screenshotName('components-x--y', 'mobile')).toBe('components-x--y-mobile')
+    expect(screenshotName('components-x--y', 'desktop')).toBe('components-x-y-desktop')
+    expect(screenshotName('components-x--y', 'mobile')).toBe('components-x-y-mobile')
+  })
+
+  it('[#241:REQ-002] is stable under Vitest screenshot-name sanitizing (no runs of dashes)', () => {
+    fc.assert(
+      fc.property(fc.stringMatching(/^[a-z0-9-]{1,40}$/), (id) => {
+        expect(screenshotName(id, 'desktop')).not.toMatch(/--/)
+        expect(screenshotName(id, 'mobile')).not.toMatch(/--/)
+      })
+    )
   })
 
   it('[#241:REQ-002] property: viewports yield distinct names with no path separators', () => {

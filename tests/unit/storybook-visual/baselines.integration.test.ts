@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { toId, storyNameFromExport } from 'storybook/internal/csf'
+import { screenshotName } from '../../../.storybook/visual-mode'
 
 // Integrated: reads the real story files and (in the gated group) the real baseline directory.
 
@@ -31,8 +32,9 @@ function expectedBaselines(): { desktop: Expected[]; mobile: Expected[]; stories
     for (const exp of exports) {
       stories++
       const id = toId(title, storyNameFromExport(exp))
-      desktop.push({ file, name: `${id}-desktop-chromium-linux.png` })
-      if (!noMobile) mobile.push({ file, name: `${id}-mobile-chromium-linux.png` })
+      desktop.push({ file, name: `${screenshotName(id, 'desktop')}-chromium-linux.png` })
+      if (!noMobile)
+        mobile.push({ file, name: `${screenshotName(id, 'mobile')}-chromium-linux.png` })
     }
   }
   return { desktop, mobile, stories }
