@@ -175,7 +175,7 @@ describe('useCelebration', () => {
       const [first, second] = celebration.confettiPieces.value
       const total = celebration.confettiPieces.value.length
       celebration.removeConfettiPiece(first!.id)
-      const ids = celebration.confettiPieces.value.map((p) => p.id)
+      const ids = celebration.confettiPieces.value.map((p: { id: number }) => p.id)
       expect(ids).toHaveLength(total - 1)
       expect(ids).not.toContain(first!.id)
       expect(ids).toContain(second!.id)

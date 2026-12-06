@@ -37,6 +37,7 @@ const state = {
   celebrationId: ref(0),
   confettiPieces: ref<FakePiece[]>([]),
   confettiBurstId: ref(0),
+  removeConfettiPiece: fn(),
   completionFocusTarget: ref(null),
   celebrate: fn(),
   dismissCelebration: fn(),

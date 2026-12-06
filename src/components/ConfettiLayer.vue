@@ -26,7 +26,7 @@ const { confettiPieces, confettiBurstId, removeConfettiPiece } = useCelebration(
         height: `${piece.size * (piece.shape === 'rect' ? 1.6 : 1)}px`,
         background: piece.color,
       }"
-      @animationend="removeConfettiPiece?.(piece.id)"
+      @animationend="removeConfettiPiece(piece.id)"
     ></span>
   </div>
 </template>

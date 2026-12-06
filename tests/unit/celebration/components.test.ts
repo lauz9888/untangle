@@ -50,6 +50,7 @@ const state = {
   celebrationId: ref(0),
   confettiPieces: ref<FakePiece[]>([]),
   confettiBurstId: ref(0),
+  removeConfettiPiece: vi.fn(),
   completionFocusTarget: ref(null),
   celebrate: vi.fn(),
   dismissCelebration: vi.fn(),
