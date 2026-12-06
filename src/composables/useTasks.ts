@@ -73,7 +73,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 function isValidId(v: unknown): v is number {
-  return typeof v === 'number' && Number.isInteger(v) && v > 0
+  return typeof v === 'number' && Number.isSafeInteger(v) && v > 0
 }
 
 function finiteNumber(v: unknown): number | null {
@@ -90,9 +90,19 @@ function resolveIds<T extends { id: number | null }>(items: T[]): Array<T & { id
   let max = 0
   for (const item of items) if (item.id !== null && item.id > max) max = item.id
   const seen = new Set<number>()
+  // Ids are safe integers (isValidId), so max + 1 is exact unless max is MAX_SAFE_INTEGER itself;
+  // then fall back to the lowest unused ids so reassignment can never collide in float arithmetic.
+  const used = new Set<number>(items.flatMap((i) => (i.id === null ? [] : [i.id])))
+  let low = 0
+  const fresh = (): number => {
+    if (max < Number.MAX_SAFE_INTEGER) return ++max
+    while (used.has(++low) || seen.has(low)) continue
+    used.add(low)
+    return low
+  }
   return items.map((item) => {
     let id = item.id
-    if (id === null || seen.has(id)) id = ++max
+    if (id === null || seen.has(id)) id = fresh()
     seen.add(id)
     return { ...item, id }
   })
@@ -189,7 +199,13 @@ function persist(): void {
 }
 
 function computeNextId(tasks: Task[]): number {
-  return tasks.reduce((max, t) => Math.max(max, t.id), 0) + 1
+  const max = tasks.reduce((m, t) => Math.max(m, t.id), 0)
+  if (max < Number.MAX_SAFE_INTEGER) return max + 1
+  // Only reachable when a stored id is exactly MAX_SAFE_INTEGER: use the lowest unused id.
+  const used = new Set(tasks.map((t) => t.id))
+  let id = 1
+  while (used.has(id)) id++
+  return id
 }
 
 const tasksInternal: Ref<Task[]> = ref(loadInitialTasks())

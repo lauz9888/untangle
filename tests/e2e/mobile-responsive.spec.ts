@@ -133,6 +133,11 @@ test.describe('mobile viewport (375x812)', () => {
 })
 
 test.describe('desktop viewport (unchanged above 640px)', () => {
+  test.skip(
+    ({ isMobile }) => isMobile,
+    'asserts the >640px desktop layout, which a fixed phone viewport on the mobile projects cannot represent'
+  )
+
   test('keeps the header actions on the same row as the logo', async ({ page }) => {
     const brandBox = await page.locator('.brand-text').boundingBox()
     const actionsBox = await page.locator('.header-actions').boundingBox()

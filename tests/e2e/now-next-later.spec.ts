@@ -39,6 +39,11 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('desktop viewport (>640px)', () => {
+  test.skip(
+    ({ isMobile }) => isMobile,
+    'asserts the >640px desktop layout, which a fixed phone viewport on the mobile projects cannot represent'
+  )
+
   test('renders the three sections as columns, side by side', async ({ page }) => {
     const nowBox = await page.getByRole('region', { name: 'Now', exact: true }).boundingBox()
     const nextBox = await page.getByRole('region', { name: 'Next', exact: true }).boundingBox()

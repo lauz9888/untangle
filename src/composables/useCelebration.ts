@@ -194,6 +194,13 @@ function celebrate(): void {
   }, CONFETTI_TOTAL_MS)
 }
 
+// A piece whose fall animation has finished is invisible, so unmount it. Once the last
+// piece is gone the layer unmounts, without waiting on the fallback cleanup timer
+// (which a busy main thread, e.g. Firefox under 60 animations, can delay).
+function removeConfettiPiece(pieceId: number): void {
+  confettiPieces.value = confettiPieces.value.filter((p) => p.id !== pieceId)
+}
+
 function consumeCompletionFocusTarget(): FocusTarget | null {
   const target = completionFocusTarget.value
   completionFocusTarget.value = null
@@ -233,6 +240,7 @@ const api = {
   resumeDismiss,
   consumeCompletionFocusTarget,
   toggleTaskDoneWithCelebration,
+  removeConfettiPiece,
 }
 
 export function useCelebration() {

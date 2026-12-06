@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import fc from 'fast-check'
 import type { useAddTaskModal } from '../../../src/composables/useAddTaskModal'
 
 const modulePath = '../../../src/composables/useAddTaskModal'
@@ -684,5 +685,54 @@ describe('useAddTaskModal', () => {
       expect(second.isOpen.value).toBe(true)
       expect(second.taskName.value).toBe('Buy milk')
     })
+  })
+})
+
+describe('estimate sanitisation properties', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    localStorage.clear()
+  })
+
+  const fields = [
+    ['days', 'estimateDays', Infinity],
+    ['hours', 'estimateHours', 23],
+    ['minutes', 'estimateMinutes', 59],
+  ] as const
+
+  // fc.string() with unit 'binary' covers unicode, whitespace and non-digit characters.
+  const anyText = fc.oneof(fc.string({ unit: 'binary' }), fc.stringMatching(/^[0-9a-z \-+.]{0,8}$/))
+
+  it.each(fields)(
+    '[#227:REQ-022] %s: for any input the stored value is digits only, within its maximum, and re-sanitising is idempotent',
+    async (field, ref, max) => {
+      const state = await load()
+      fc.assert(
+        fc.property(anyText, (raw) => {
+          state.setEstimateField(field, raw)
+          const stored = state[ref].value
+          expect(stored).toMatch(/^\d*$/)
+          if (stored !== '') expect(Number(stored)).toBeLessThanOrEqual(max)
+          state.setEstimateField(field, stored)
+          expect(state[ref].value).toBe(stored)
+        })
+      )
+    }
+  )
+
+  it('[#227:REQ-022] digit-only input at or below the maximum is preserved exactly', async () => {
+    const state = await load()
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 23 }), (n) => {
+        state.setEstimateField('hours', String(n))
+        expect(state.estimateHours.value).toBe(String(n))
+      })
+    )
+    fc.assert(
+      fc.property(fc.integer({ min: 24, max: 100000 }), (n) => {
+        state.setEstimateField('hours', String(n))
+        expect(state.estimateHours.value).toBe('23')
+      })
+    )
   })
 })

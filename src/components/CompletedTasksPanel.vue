@@ -208,20 +208,21 @@ watch(isTaskDetailOpen, (now, was) => {
   }
 
   .close-button {
-    min-height: 44px;
-    min-width: 44px;
+    /* 2.8rem (44.8px), not 44px: Firefox lays out in 1/60px units and can report 43.99999px */
+    min-height: 2.8rem;
+    min-width: 2.8rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 
   .completed-open-button {
-    min-height: 44px;
+    min-height: 2.8rem;
   }
 
   .completed-checkbox {
-    width: 44px;
-    height: 44px;
+    width: 2.8rem;
+    height: 2.8rem;
   }
 }
 </style>
