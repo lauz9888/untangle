@@ -141,8 +141,12 @@ function main() {
     // vite.config.ts Istanbul-instrument the build and tells coverage-fixture.ts to
     // collect per-test window.__coverage__ counters into .nyc_output/, which global-teardown.ts
     // merges into coverage/e2e/coverage-final.json before deleting
-    // .nyc_output/ again).
-    run('npx', ['playwright', 'test'], { env: { ...process.env, COVERAGE: 'true' } })
+    // .nyc_output/ again). Pinned to the chromium project: the other engines add no source
+    // statements and only Chromium produces the Istanbul counters this layer is validated
+    // against (ADR 0010; method version v3 unchanged).
+    run('npx', ['playwright', 'test', '--project=chromium'], {
+      env: { ...process.env, COVERAGE: 'true' },
+    })
 
     rm(nycOutputDir)
   }

@@ -13,7 +13,10 @@ Opens at `http://localhost:5173`. Vite's HMR reloads the browser on every save. 
 ```
 npm run test:unit           # unit tests (Vitest)
 npm run test:bdd            # BDD tests (Cucumber.js)
-npm run test:e2e            # end-to-end tests (Playwright, requires dev/build+preview server)
+npm run test:e2e            # end-to-end tests (Playwright, five projects: chromium, firefox, webkit, mobile-chrome, mobile-safari; run one with npx playwright test --project=<name>)
+npm run test:smoke          # @smoke e2e tests only, chromium, retries once (BASE_URL=<url> targets a deployed site)
+npm run test:perf           # gzipped bundle size + Lighthouse score vs the performance budgets in .waypoint/config.json (prints BUNDLE_KB:/PERF_SCORE:)
+npm run test:mutation       # StrykerJS mutation run over the unit suite (not a CI gate; npx stryker run --mutate "src/<file>" for one file)
 npm run test:storybook      # Storybook stories/interaction tests (Vitest browser mode via @storybook/addon-vitest)
 npm run test:storybook:interactive # Playwright check that every story renders/plays without error in the static Storybook build (run build-storybook first)
 npm run test:coverage:merge # combined statement + branch coverage % across all four layers (thresholds in .waypoint/config.json)
@@ -106,7 +109,7 @@ Each subagent can also be inspected or driven directly via the `Agent`/`SendMess
 
 ## Pull requests and CI
 
-All changes land via a PR from a feature branch — `main` is protected on GitHub (branch protection, not a local hook). CI (`.github/workflows/ci.yml`) runs 10 jobs on every PR:
+All changes land via a PR from a feature branch — `main` is protected on GitHub (branch protection, not a local hook). CI (`.github/workflows/ci.yml`) runs 11 jobs on every PR:
 
 | Job               | Tool                                                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -120,12 +123,13 @@ All changes land via a PR from a feature branch — `main` is protected on GitHu
 | E2E tests         | `playwright test` (local build/preview)                                                                                  |
 | Storybook tests   | `storybook build` + `vitest run --config vitest.storybook.config.ts` (Vitest browser mode via `@storybook/addon-vitest`) |
 | Combined coverage | `scripts/merge-coverage.mjs`, statements and branches each gated at the thresholds in `.waypoint/config.json`            |
+| Performance       | `scripts/perf.mjs` (Lighthouse CI + gzipped bundle size), budgets read from `.waypoint/config.json`                      |
 
 Any job failing blocks the merge and is logged as the matching `ci` bug (see "Bug tracking" above), closed once the job passes. Whether a given job actually _gates_ merge is a separate GitHub branch-protection setting (required-status-checks) that the pipeline can't change itself — see the Developer workflow table's Step 15 note for the one-time reminder it gives the user when a new job like `storybook-tests` is added.
 
 ## Deployment
 
-Merges to `main` are built and published to GitHub Pages by `.github/workflows/cd.yml`, live at [lauz9888.github.io/untangle](https://lauz9888.github.io/untangle/). The build sets `GITHUB_PAGES=true` so `vite.config.ts` serves assets under the `/untangle/` base path a GitHub Pages project site needs (local dev/build/preview are unaffected — they default to `/`). After deploy, `cd.yml` runs a post-deploy smoke check (site responds 200), a PWA validation check (manifest + service worker are served), and the full e2e suite against the live URL (`e2e-live`, reusing `test:e2e` with `BASE_URL` set). This is a separate workflow from `ci.yml`; it doesn't gate PRs, it only runs after a merge lands on `main`.
+Merges to `main` are built and published to GitHub Pages by `.github/workflows/cd.yml`, live at [lauz9888.github.io/untangle](https://lauz9888.github.io/untangle/). The build sets `GITHUB_PAGES=true` so `vite.config.ts` serves assets under the `/untangle/` base path a GitHub Pages project site needs (local dev/build/preview are unaffected — they default to `/`). After deploy, `cd.yml` runs a post-deploy smoke check (site responds 200), a browser-level `smoke` job (`npm run test:smoke`, the `@smoke` specs against the live URL), a PWA validation check (manifest + service worker are served), and the full e2e matrix against the live URL (`e2e-live`, reusing `test:e2e` with `BASE_URL` set, all five projects). This is a separate workflow from `ci.yml`; it doesn't gate PRs, it only runs after a merge lands on `main`.
 
 ## Wiki updates
 

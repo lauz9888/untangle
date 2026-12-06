@@ -104,11 +104,14 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # The matrix runs five projects (chromium, firefox, webkit, mobile-chrome,
+      # mobile-safari), so every engine is installed with its system libraries
+      # (apt, in this job only; coverage-merge and storybook-tests stay apt-free).
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       # No BASE_URL set: playwright.config.ts's webServer block builds and
       # previews the app locally (port 4173) instead of hitting a live
-      # deployment. `pretest:e2e` (package.json) installs the Chromium
-      # browser automatically before this runs.
+      # deployment.
 
   storybook-tests:
     name: Storybook tests
@@ -178,3 +181,28 @@ jobs:
             'BEGIN { exit (pct+0 < threshold+0) ? 1 : 0 }'
           awk -v pct="$branch" -v threshold="$BRANCH_COVERAGE_THRESHOLD" \
             'BEGIN { exit (pct+0 < threshold+0) ? 1 : 0 }'
+
+  performance:
+    name: Performance budgets (from .waypoint/config.json)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # .waypoint/config.json is the only place the budgets are set; the script
+      # re-reads it itself, these variables only feed the log line below.
+      - name: Read performance budgets from .waypoint/config.json
+        run: |
+          echo "PERF_SCORE_THRESHOLD=$(node -p "require('./.waypoint/config.json').performance.score")" >> "$GITHUB_ENV"
+          echo "BUNDLE_KB_BUDGET=$(node -p "require('./.waypoint/config.json').performance.bundleKb")" >> "$GITHUB_ENV"
+      - run: npx playwright install chromium
+      - name: Measure performance budgets
+        # bash so the step runs with `-eo pipefail`: test:perf's non-zero exit
+        # must fail the step even through `| tee`.
+        shell: bash
+        run: |
+          echo "Budgets: score >= $PERF_SCORE_THRESHOLD, bundle <= $BUNDLE_KB_BUDGET KB"
+          npm run test:perf | tee perf-output.txt

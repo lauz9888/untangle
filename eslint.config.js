@@ -47,6 +47,8 @@ export default tseslint.config(
     files: [
       'scripts/**/*.mjs',
       '*.config.{js,ts}',
+      'stryker.config.mjs',
+      'lighthouserc.cjs',
       'cucumber.cjs',
       '.storybook/**/*.ts',
       'vitest.storybook.config.ts',
@@ -95,6 +97,9 @@ export default tseslint.config(
       '.nyc_output/',
       'storybook-static/',
       '.claude/worktrees/',
+      '.stryker-tmp/',
+      '.lighthouseci/',
+      'reports/mutation/',
     ],
   }
 )
