@@ -4,6 +4,7 @@ import {
   parseVisualMode,
   skipNotice,
   screenshotName,
+  keepsFocus,
   wantsMobile,
 } from '../../../.storybook/visual-mode'
 
@@ -90,5 +91,19 @@ describe('wantsMobile', () => {
     expect(wantsMobile({})).toBe(true)
     expect(wantsMobile({ visual: {} })).toBe(true)
     expect(wantsMobile({ visual: { mobile: true } })).toBe(true)
+  })
+})
+
+describe('keepsFocus', () => {
+  it('[#241:REQ-001] is true only when parameters.visual.keepFocus is exactly true', () => {
+    expect(keepsFocus({ visual: { keepFocus: true } })).toBe(true)
+  })
+
+  it('[#241:REQ-001] defaults to false so every other story is captured unfocused', () => {
+    expect(keepsFocus(undefined)).toBe(false)
+    expect(keepsFocus({})).toBe(false)
+    expect(keepsFocus({ visual: {} })).toBe(false)
+    expect(keepsFocus({ visual: { keepFocus: false } })).toBe(false)
+    expect(keepsFocus({ visual: { mobile: false } })).toBe(false)
   })
 })
