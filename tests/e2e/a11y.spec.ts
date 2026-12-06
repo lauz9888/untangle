@@ -25,7 +25,7 @@ import {
 } from './helpers'
 
 // Scope to actual WCAG 2.1 A/AA success criteria, not axe-core's broader
-// "best-practice" rule set. Mirrors .claude/STANDARDS.md's WCAG conformance scope.
+// "best-practice" rule set. Must equal .waypoint/config.json's wcagTags.
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
 const TASKS_STORAGE_KEY = 'untangle:tasks'

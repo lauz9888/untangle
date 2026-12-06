@@ -23,6 +23,7 @@ export default defineConfig(async (): Promise<ViteUserConfig> => ({
       : []),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false,
       manifest: {
         name: 'Untangle',
         short_name: 'Untangle',

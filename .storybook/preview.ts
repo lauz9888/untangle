@@ -13,7 +13,7 @@ sb.mock(import('../src/composables/useAddTaskModal'), { spy: true })
 sb.mock(import('../src/composables/useCelebration'), { spy: true })
 sb.mock(import('../src/composables/useCompletedPanel'), { spy: true })
 
-// Mirrors .claude/STANDARDS.md's WCAG conformance scope exactly — do not
+// Must equal .waypoint/config.json's wcagTags exactly — do not
 // hardcode a second copy of this literal anywhere else.
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 

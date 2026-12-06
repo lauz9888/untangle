@@ -169,6 +169,18 @@ describe('useCelebration', () => {
       expect(celebration.confettiPieces.value).toEqual([])
     })
 
+    it('[regression #236] removeConfettiPiece removes only the finished piece, leaving the rest', async () => {
+      const { celebration } = await loadAll()
+      celebration.celebrate()
+      const [first, second] = celebration.confettiPieces.value
+      const total = celebration.confettiPieces.value.length
+      celebration.removeConfettiPiece(first!.id)
+      const ids = celebration.confettiPieces.value.map((p: { id: number }) => p.id)
+      expect(ids).toHaveLength(total - 1)
+      expect(ids).not.toContain(first!.id)
+      expect(ids).toContain(second!.id)
+    })
+
     it('a second burst restarts the confetti timer', async () => {
       const { mod, celebration } = await loadAll()
       celebration.celebrate()

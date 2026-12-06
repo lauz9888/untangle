@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "project": {
+    "name": "untangle",
+    "summary": "Energy-based task manager (Vue 3 PWA), deployed to GitHub Pages under /untangle/"
+  },
+  "packageManager": "npm",
+  "packageExec": "npx",
+  "runtimeVersion": "Node 20",
+  "layers": {
+    "BDD": true,
+    "STATIC_SPA_DEPLOY": true,
+    "STORYBOOK": true
+  },
+  "coverage": {
+    "statements": 90,
+    "branches": 90
+  },
+  "performance": {
+    "score": 90,
+    "bundleKb": 80
+  },
+  "wcagTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+  "releaseReportCadence": 10
+}

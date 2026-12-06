@@ -1,2 +1,5 @@
 .githooks/
 storybook-static/
+.stryker-tmp/
+.lighthouseci/
+reports/mutation/

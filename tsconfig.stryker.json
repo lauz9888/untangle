@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "stryker-vue-shim.d.ts",
+    "src/**/*.ts",
+    "tests/unit/**/*.ts",
+    "vite.config.ts",
+    "vitest.setup.ts"
+  ]
+}

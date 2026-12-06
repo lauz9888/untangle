@@ -106,6 +106,8 @@ Combined statement coverage is 97.03%, with branches at 95.61%, after merging ma
 
 `merged-deployment-failed`. The change is merged and the site deployed (build, deploy, smoke and PWA checks passed), but the post-deploy live e2e job failed twice on runner DNS before running any tests. See CD-failure issue #200 (open).
 
+Update 2026-12-06: #200 was closed as a transient runner DNS outage; the live e2e job passed in CD run 47674829339.
+
 ## Time taken
 
 15.9 hours (2026-11-10T23:09:01Z to 2026-11-11T15:02:21Z). This spans human wait time too (requirements and manual-test approvals, review turnaround, CI and CD wait), not just active engineering time.

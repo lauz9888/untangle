@@ -1,7 +1,9 @@
 name: CD
 
 # On merge to main: production build & deploy to GitHub Pages, post-deploy
-# smoke check, PWA-specific checks, then e2e tests against the live deployment.
+# smoke check (HTTP 200), a browser-level @smoke test (`smoke`), PWA-specific
+# checks, then the full e2e matrix (five Playwright projects) against the live
+# deployment.
 
 on:
   push:
@@ -87,6 +89,25 @@ jobs:
           done
           echo "PWA validation passed: manifest and service worker are both served."
 
+  smoke:
+    name: Smoke test (live)
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      # The smoke script runs only @smoke tests in the chromium project, retrying at
+      # most once. No job lists `smoke` in `needs`, so a failure here never
+      # blocks or cancels another job.
+      - run: npm run test:smoke
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.page_url }}
+
   e2e-live:
     name: E2E tests (live deployment)
     needs: deploy
@@ -98,7 +119,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
         env:
           BASE_URL: ${{ needs.deploy.outputs.page_url }}
