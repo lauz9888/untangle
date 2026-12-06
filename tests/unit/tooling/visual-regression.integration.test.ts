@@ -87,6 +87,16 @@ describe('ci.yml storybook-visual job (REQ-013..016, 018)', () => {
     expect(visualJobProblems(ci.replace(/UNTANGLE_VISUAL:\s*compare/g, 'X: 1'))).not.toEqual([])
   })
 
+  it('[regression #256] include-hidden-files removed or false is rejected', () => {
+    expect(visualJobProblems(ci)).toEqual([])
+    expect(
+      visualJobProblems(ci.replace(/^[ \t]*include-hidden-files:\s*true[ \t]*\r?\n/m, ''))
+    ).not.toEqual([])
+    expect(
+      visualJobProblems(ci.replace(/include-hidden-files:\s*true/, 'include-hidden-files: false'))
+    ).not.toEqual([])
+  })
+
   it('[#241:REQ-009] storybook-tests job is unchanged: no container, no signal', () => {
     const job = jobBlock(ci, 'storybook-tests')!
     expect(job).not.toMatch(/container:/)
