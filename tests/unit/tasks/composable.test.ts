@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import fc from 'fast-check'
 import type * as UseTasksModule from '../../../src/composables/useTasks'
 
 const modulePath = '../../../src/composables/useTasks'
@@ -976,5 +977,128 @@ describe('consumers over hydrated malformed data', () => {
         (t) => Number.isFinite(t.createdAt) && Number.isFinite(t.updatedAt)
       ) && panel.completedCount.value === 2
     ).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------------------------
+// Property-based: hydration validation over arbitrary stored JSON
+// (workflow-required-test-coverage, tracking issue #227)
+// ---------------------------------------------------------------------------------------------
+
+describe('hydration validation properties', () => {
+  const TASK_KEYS = [
+    'id',
+    'name',
+    'section',
+    'description',
+    'energyLevel',
+    'estimate',
+    'availableFrom',
+    'dueBy',
+    'subTasks',
+    'done',
+    'createdAt',
+    'updatedAt',
+  ].sort()
+  const SUBTASK_KEYS = ['id', 'text', 'done'].sort()
+  const SECTIONS = ['now', 'next', 'later']
+
+  const smallJson = fc.jsonValue({ maxDepth: 2 })
+  // An object with the task's field names but arbitrary-typed values, plus unknown extras.
+  const taskish = fc.record(
+    {
+      id: smallJson,
+      name: fc.oneof(fc.string(), smallJson),
+      section: fc.oneof(fc.constantFrom('now', 'next', 'later', 'zzz'), smallJson),
+      description: smallJson,
+      energyLevel: smallJson,
+      estimate: fc.oneof(
+        fc.record({ days: smallJson, hours: smallJson, minutes: smallJson }, { requiredKeys: [] }),
+        smallJson
+      ),
+      availableFrom: smallJson,
+      dueBy: smallJson,
+      subTasks: fc.oneof(
+        fc.array(
+          fc.oneof(
+            fc.record({ id: smallJson, text: fc.oneof(fc.string(), smallJson), done: smallJson }),
+            smallJson
+          ),
+          { maxLength: 4 }
+        ),
+        smallJson
+      ),
+      done: smallJson,
+      createdAt: smallJson,
+      updatedAt: smallJson,
+      extra: smallJson,
+    },
+    { requiredKeys: [] }
+  )
+  const storedValue = fc.oneof(smallJson, fc.array(fc.oneof(taskish, smallJson), { maxLength: 6 }))
+
+  it('[#227:REQ-022] for any stored JSON, loading never throws and every loaded task is valid, with unique ids and no write-back', async () => {
+    await fc.assert(
+      fc.asyncProperty(storedValue, async (raw) => {
+        vi.resetModules()
+        localStorage.clear()
+        localStorage.setItem(KEY, JSON.stringify(raw))
+        const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+        const { store } = await load()
+        const tasks = store.tasks.value
+
+        expect(setItemSpy).not.toHaveBeenCalled()
+        setItemSpy.mockRestore()
+        if (!Array.isArray(raw)) expect(tasks).toEqual([])
+        expect(tasks.length).toBeLessThanOrEqual(Array.isArray(raw) ? raw.length : 0)
+
+        const ids = tasks.map((t) => t.id)
+        expect(new Set(ids).size).toBe(ids.length)
+        for (const t of tasks) {
+          expect(typeof t.name).toBe('string')
+          expect(t.name.trim()).not.toBe('')
+          expect(t.name).toBe(t.name.trim())
+          expect(SECTIONS).toContain(t.section)
+          for (const [k, max] of [
+            ['days', Infinity],
+            ['hours', 23],
+            ['minutes', 59],
+          ] as const) {
+            const v = t.estimate[k]
+            expect(Number.isInteger(v)).toBe(true)
+            expect(v).toBeGreaterThanOrEqual(0)
+            expect(v).toBeLessThanOrEqual(max)
+          }
+          expect(Object.keys(t).sort()).toEqual(TASK_KEYS)
+          const subIds = t.subTasks.map((s) => s.id)
+          expect(new Set(subIds).size).toBe(subIds.length)
+          for (const sub of t.subTasks) {
+            expect(Object.keys(sub).sort()).toEqual(SUBTASK_KEYS)
+          }
+        }
+      })
+    )
+  })
+
+  it('[#227:REQ-022] for any non-JSON stored string, loading never throws and yields an empty list', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.string().filter((str) => {
+          try {
+            JSON.parse(str)
+            return false
+          } catch {
+            return true
+          }
+        }),
+        async (raw) => {
+          vi.resetModules()
+          localStorage.clear()
+          localStorage.setItem(KEY, raw)
+          const { store } = await load()
+          expect(store.tasks.value).toEqual([])
+        }
+      )
+    )
   })
 })
