@@ -1,7 +1,8 @@
 // Coverage-merge pipeline for `npm run test:coverage:merge`. Runs four test
 // layers and combines them into one accurate statement and branch coverage
 // figure (method `v3`, see docs/adr/0009-coverage-method-v3-calibration-and-class-reconciliation.md
-// and the "Coverage measurement" section of `.claude/STANDARDS.md`):
+// the Waypoint plugin STANDARDS.md "Coverage measurement" section, and the project's
+// instrumentation plan in `.waypoint/stack.md`'s `coverage` section):
 //   - unit: Vitest native v8 coverage (AST-based in Vitest 4)
 //   - storybook: stories/interaction tests under @storybook/addon-vitest (also
 //     v8, via vitest.storybook.config.ts)
@@ -86,12 +87,12 @@ function listSourceFiles(dir) {
 }
 
 // The movement signal's baseline: the newest committed report whose `coverage_method`
-// equals the current method version in `.claude/STANDARDS.md`. None when there is no such
+// equals the current method version in `.waypoint/stack.md`'s `coverage` section. None when there is no such
 // report (for example on the first run of a new method version).
 function findBaseline() {
   try {
-    const standards = fs.readFileSync(path.join(root, '.claude', 'STANDARDS.md'), 'utf8')
-    const current = /\*\*Coverage method version:\*\*\s*`(v\d+)`/.exec(standards)?.[1]
+    const stack = fs.readFileSync(path.join(root, '.waypoint', 'stack.md'), 'utf8')
+    const current = /\*\*Coverage method version:\*\*\s*`(v\d+)`/.exec(stack)?.[1]
     if (!current) return null
     const dir = path.join(root, 'reports')
     const names = fs
@@ -104,7 +105,7 @@ function findBaseline() {
       if (baseline && baseline.method === current) return baseline
     }
   } catch {
-    // No STANDARDS.md or reports/ directory: no baseline, no movement signal.
+    // No .waypoint/stack.md or reports/ directory: no baseline, no movement signal.
   }
   return null
 }

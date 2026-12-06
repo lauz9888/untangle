@@ -58,8 +58,8 @@ describe('ARTEFACT_CLASSES (REQ-005)', () => {
     expect(lib.ARTEFACT_CLASSES.map((c: { id: string }) => c.id).sort()).toEqual(CLASS_IDS)
   })
 
-  it('matches the class ids listed in STANDARDS.md "Known secondary-only artefact classes", whatever their number', () => {
-    const text = fs.readFileSync(path.resolve(__dirname, '../../../.claude/STANDARDS.md'), 'utf8')
+  it('matches the class ids listed in .waypoint/stack.md "Known secondary-only artefact classes", whatever their number', () => {
+    const text = fs.readFileSync(path.resolve(__dirname, '../../../.waypoint/stack.md'), 'utf8')
     const start = text.indexOf('Known secondary-only artefact classes')
     expect(start).toBeGreaterThan(-1)
     const rest = text.slice(start)

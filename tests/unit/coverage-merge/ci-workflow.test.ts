@@ -7,7 +7,10 @@ import path from 'node:path'
 
 const root = path.resolve(__dirname, '../../..')
 const ci = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8')
-const standards = fs.readFileSync(path.join(root, '.claude/STANDARDS.md'), 'utf8')
+const stack = fs.readFileSync(path.join(root, '.waypoint/stack.md'), 'utf8')
+const config = JSON.parse(fs.readFileSync(path.join(root, '.waypoint/config.json'), 'utf8')) as {
+  coverage: { statements: number; branches: number }
+}
 
 /** The step text of "Run combined coverage and enforce threshold" and the job's env block. */
 function coverageJob(text: string) {
@@ -22,7 +25,7 @@ function coverageJob(text: string) {
 }
 
 /** Every way the step can fail to gate on the script; an empty list means conformant. */
-function coverageStepProblems(text: string, thresholdFromStandards = 90): string[] {
+function coverageStepProblems(text: string): string[] {
   const { job, step } = coverageJob(text)
   const problems: string[] = []
   if (!/^\s*shell:\s*bash\s*$/m.test(step) && !/set -o pipefail/.test(step)) {
@@ -48,23 +51,33 @@ function coverageStepProblems(text: string, thresholdFromStandards = 90): string
   if (!tee) problems.push('merge command missing')
   else if (!/\|\s*tee\b/.test(tee)) problems.push('output must be piped to tee')
   else if (/\|\|\s*true/.test(tee)) problems.push('the merge command must not be suffixed || true')
-  const env = (name: string) => Number(new RegExp(`${name}:\\s*(\\d+)`).exec(job)?.[1])
-  if (env('COVERAGE_THRESHOLD') !== thresholdFromStandards) problems.push('COVERAGE_THRESHOLD')
-  if (env('BRANCH_COVERAGE_THRESHOLD') !== thresholdFromStandards) {
-    problems.push('BRANCH_COVERAGE_THRESHOLD')
+  // Thresholds come only from .waypoint/config.json, read into $GITHUB_ENV before the
+  // gating step; a hard-coded value anywhere in the job would drift from the config.
+  const readStep = job.indexOf('- name: Read coverage thresholds from .waypoint/config.json')
+  if (readStep === -1 || readStep > job.indexOf('- name: Run combined coverage')) {
+    problems.push('thresholds must be read from .waypoint/config.json before the gating step')
+  }
+  for (const [name, key] of [
+    ['COVERAGE_THRESHOLD', 'statements'],
+    ['BRANCH_COVERAGE_THRESHOLD', 'branches'],
+  ]) {
+    const read = new RegExp(
+      `${name}=\\$\\(node -p "require\\('\\./\\.waypoint/config\\.json'\\)\\.coverage\\.${key}"\\)" >> "\\$GITHUB_ENV"`
+    )
+    if (!read.test(job)) problems.push(`${name} is not read from coverage.${key}`)
+    if (new RegExp(`${name}:\\s*\\d`).test(job)) problems.push(`${name} is hard-coded`)
   }
   return problems
 }
 
-const threshold = Number(/at least (\d+)%/.exec(standards.replace(/\s+/g, ' '))?.[1])
-
 describe('ci.yml coverage-merge job (REQ-018)', () => {
-  it('the documented threshold in STANDARDS.md is parseable', () => {
-    expect(threshold).toBe(90)
+  it('.waypoint/config.json carries numeric statement and branch thresholds', () => {
+    expect(config.coverage.statements).toBeTypeOf('number')
+    expect(config.coverage.branches).toBeTypeOf('number')
   })
 
   it('the step fails on the script non-zero exit even through tee, parses both contract lines and gates both', () => {
-    expect(coverageStepProblems(ci, threshold)).toEqual([])
+    expect(coverageStepProblems(ci)).toEqual([])
   })
 
   it('both grep assignments end with `|| true` so the "Could not parse" messages stay reachable', () => {
@@ -88,13 +101,13 @@ describe('ci.yml coverage-merge job (REQ-018)', () => {
     it('removing `shell: bash` is caught', () => {
       const mutated = ci.replace(/^\s*shell:\s*bash\s*\r?\n/m, '')
       expect(mutated).not.toBe(ci)
-      expect(coverageStepProblems(mutated, threshold).join('\n')).toMatch(/pipefail/)
+      expect(coverageStepProblems(mutated).join('\n')).toMatch(/pipefail/)
     })
 
     it('dropping `|| true` from a grep assignment is caught', () => {
       const mutated = ci.replace(/(branch=\$\(.*\))\s*\|\|\s*true/, '$1')
       expect(mutated).not.toBe(ci)
-      expect(coverageStepProblems(mutated, threshold).join('\n')).toMatch(/branch assignment needs/)
+      expect(coverageStepProblems(mutated).join('\n')).toMatch(/branch assignment needs/)
     })
 
     it('suffixing the merge command with `|| true` is caught', () => {
@@ -103,22 +116,42 @@ describe('ci.yml coverage-merge job (REQ-018)', () => {
         '$1 || true'
       )
       expect(mutated).not.toBe(ci)
-      expect(coverageStepProblems(mutated, threshold).join('\n')).toMatch(/must not be suffixed/)
+      expect(coverageStepProblems(mutated).join('\n')).toMatch(/must not be suffixed/)
     })
 
-    it('a threshold that drifts from STANDARDS.md is caught', () => {
-      const mutated = ci.replace(/BRANCH_COVERAGE_THRESHOLD: 90/, 'BRANCH_COVERAGE_THRESHOLD: 80')
-      expect(mutated).not.toBe(ci)
-      expect(coverageStepProblems(mutated, threshold).join('\n')).toMatch(
-        /BRANCH_COVERAGE_THRESHOLD/
+    it('a hard-coded threshold in the job is caught', () => {
+      const mutated = ci.replace(
+        /(name: Combined coverage[^\n]*\n)/,
+        '$1    env:\n      BRANCH_COVERAGE_THRESHOLD: 80\n'
       )
+      expect(mutated).not.toBe(ci)
+      expect(coverageStepProblems(mutated).join('\n')).toMatch(
+        /BRANCH_COVERAGE_THRESHOLD is hard-coded/
+      )
+    })
+
+    it('reading a threshold from the wrong config key is caught', () => {
+      const mutated = ci.replace('.coverage.branches")', '.coverage.statements")')
+      expect(mutated).not.toBe(ci)
+      expect(coverageStepProblems(mutated).join('\n')).toMatch(
+        /BRANCH_COVERAGE_THRESHOLD is not read from coverage\.branches/
+      )
+    })
+
+    it('dropping the threshold-reading step is caught', () => {
+      const mutated = ci.replace(
+        '- name: Read coverage thresholds from .waypoint/config.json',
+        '- name: Other'
+      )
+      expect(mutated).not.toBe(ci)
+      expect(coverageStepProblems(mutated).join('\n')).toMatch(/must be read from \.waypoint/)
     })
   })
 })
 
 describe('method version and ADR guards (REQ-025)', () => {
-  it('STANDARDS.md records the v3 coverage method version', () => {
-    expect(standards).toContain('Coverage method version:** `v3`')
+  it('.waypoint/stack.md records the v3 coverage method version', () => {
+    expect(stack).toContain('**Coverage method version:** `v3`')
   })
 
   it('ADR 0009 exists', () => {

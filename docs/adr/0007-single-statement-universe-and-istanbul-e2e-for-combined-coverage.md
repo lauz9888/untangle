@@ -37,7 +37,7 @@ development SFC compiles.
   line + kind + ordinal) and credits BDD and e2e hits onto keys that already exist. Branch arms are
   credited by index only when arm counts are equal or (for `if`) the secondary has exactly one fewer
   arm; otherwise the item is skipped and tallied.
-- **Gate both statements and branches at 90%**, mirrored in `ci.yml` and `.claude/STANDARDS.md`.
+- **Gate both statements and branches at 90%**, mirrored in `ci.yml` and `.claude/STANDARDS.md` (since Waypoint adoption: set once in `.waypoint/config.json`, which `ci.yml` reads).
 - **Runtime, unit-tested guards:** flat-e2e detection (`assertE2eLayerIsReal`), e2e `.vue` template
   parity (`assertE2eTemplateParity`), universe completeness against `src/**/*.{ts,vue}` on disk
   (`assertUniverseComplete`) and an independent dedupe recount (`assertDedupeEffective`). A missing
