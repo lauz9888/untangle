@@ -26,6 +26,9 @@ Opens at `http://localhost:5173`.
 | `npm run test:unit`                  | Unit tests (Vitest)                                                                       |
 | `npm run test:bdd`                   | BDD tests (Cucumber.js)                                                                   |
 | `npm run test:e2e`                   | End-to-end tests (Playwright, reads `BASE_URL` when set)                                  |
+| `npm run test:smoke`                 | `@smoke` e2e tests only (chromium; `BASE_URL` targets a deployed site)                    |
+| `npm run test:perf`                  | Gzipped bundle size + Lighthouse score vs the budgets in `.waypoint/config.json`          |
+| `npm run test:mutation`              | StrykerJS mutation run over the unit suite (not a CI gate)                                |
 | `npm run test:storybook`             | Storybook stories/interaction tests (Vitest browser mode via `@storybook/addon-vitest`)   |
 | `npm run test:coverage:merge`        | Combined statement and branch coverage across all four test layers, with validity checks  |
 | `npm run test:storybook:interactive` | Playwright check that every story renders and plays cleanly in the static Storybook build |
