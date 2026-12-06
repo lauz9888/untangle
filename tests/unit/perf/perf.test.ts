@@ -41,6 +41,50 @@ describe('readBudgets', () => {
     )
   })
 
+  it.each([
+    ['performance: null', { performance: null }],
+    ['performance: a string', { performance: 'x' }],
+    ['a null config', null],
+    ['an undefined config', undefined],
+  ])(
+    '[#227:REQ-013] throws a message naming "performance" (not a raw TypeError) for %s',
+    (_l, cfg) => {
+      let error: unknown
+      try {
+        readBudgets(cfg as never)
+      } catch (e) {
+        error = e
+      }
+      expect(error).toBeInstanceOf(Error)
+      expect(error).not.toBeInstanceOf(TypeError)
+      expect((error as Error).message).toMatch(/Missing "performance" key in config/)
+    }
+  )
+
+  it('[#227:REQ-013] throws an Error naming performance (not a raw TypeError) for performance: []', () => {
+    let error: unknown
+    try {
+      readBudgets({ performance: [] } as never)
+    } catch (e) {
+      error = e
+    }
+    expect(error).toBeInstanceOf(Error)
+    expect(error).not.toBeInstanceOf(TypeError)
+    expect((error as Error).message).toMatch(/performance/)
+  })
+
+  it('[#227:REQ-013] names performance.score and performance.bundleKb in their exact messages', () => {
+    expect(() => readBudgets({ performance: { bundleKb: 80 } })).toThrow(
+      'Config key performance.score is missing or not a number'
+    )
+    expect(() => readBudgets({ performance: { score: 90 } })).toThrow(
+      'Config key performance.bundleKb is missing or not a number'
+    )
+    expect(() => readBudgets({ performance: { score: Infinity, bundleKb: 80 } })).toThrow(
+      /performance\.score/
+    )
+  })
+
   it('[#227:REQ-013] throws when the score is non-numeric', () => {
     expect(() => readBudgets({ performance: { score: 'high', bundleKb: 80 } })).toThrow(
       /performance\.score/
@@ -68,7 +112,7 @@ describe('median', () => {
   })
 
   it('[#227:REQ-015] throws on an empty list rather than returning NaN', () => {
-    expect(() => median([])).toThrow()
+    expect(() => median([])).toThrow('median of an empty list')
   })
 })
 
@@ -87,7 +131,7 @@ describe('lowestMedian', () => {
   })
 
   it('[#227:REQ-015] throws on an empty list of pages', () => {
-    expect(() => lowestMedian([])).toThrow()
+    expect(() => lowestMedian([])).toThrow('lowestMedian of an empty list of pages')
   })
 })
 
@@ -97,15 +141,21 @@ describe('scoreFromLhr', () => {
   })
 
   it('[#227:REQ-015] throws on a null score, never returning 0', () => {
-    expect(() => scoreFromLhr({ categories: { performance: { score: null } } })).toThrow()
+    expect(() => scoreFromLhr({ categories: { performance: { score: null } } })).toThrow(
+      'Lighthouse run returned no performance score'
+    )
   })
 
   it('[#227:REQ-015] throws when the performance category is absent', () => {
-    expect(() => scoreFromLhr({ categories: {} })).toThrow()
+    expect(() => scoreFromLhr({ categories: {} })).toThrow(
+      'Lighthouse run returned no performance score'
+    )
   })
 
   it('[#227:REQ-015] throws on a NaN score', () => {
-    expect(() => scoreFromLhr({ categories: { performance: { score: NaN } } })).toThrow()
+    expect(() => scoreFromLhr({ categories: { performance: { score: NaN } } })).toThrow(
+      'Lighthouse run returned no performance score'
+    )
   })
 })
 
@@ -190,7 +240,7 @@ describe('evaluateBudgets', () => {
   it('[#227:REQ-017] fails a score one step below the floor', () => {
     const r = evaluateBudgets({ score: 89.9, bundleKb: 10 }, budgets)
     expect(r.ok).toBe(false)
-    expect(r.failures).toHaveLength(1)
+    expect(r.failures).toEqual(['PERF_SCORE 89.9 is below the budget floor of 90'])
   })
 
   it('[#227:REQ-017] fails 89.6 on the unrounded value even though it displays near 90', () => {
@@ -209,7 +259,7 @@ describe('evaluateBudgets', () => {
   it('[#227:REQ-017] fails a bundle one step (0.1 KB) over the ceiling', () => {
     const r = evaluateBudgets({ score: 95, bundleKb: 80.1 }, budgets)
     expect(r.ok).toBe(false)
-    expect(r.failures).toHaveLength(1)
+    expect(r.failures).toEqual(['BUNDLE_KB 80.1 is above the budget ceiling of 80'])
   })
 
   it('[#227:REQ-017] passes a bundle one step under the ceiling', () => {
@@ -219,7 +269,10 @@ describe('evaluateBudgets', () => {
   it('[#227:REQ-013] reports two failures when both budgets are missed', () => {
     const r = evaluateBudgets({ score: 50, bundleKb: 200 }, budgets)
     expect(r.ok).toBe(false)
-    expect(r.failures).toHaveLength(2)
+    expect(r.failures).toEqual([
+      'PERF_SCORE 50 is below the budget floor of 90',
+      'BUNDLE_KB 200 is above the budget ceiling of 80',
+    ])
   })
 })
 
@@ -272,14 +325,32 @@ describe('measureBundle', () => {
     expect(reads.some((p) => p.endsWith('.map') || p.endsWith('sw.js'))).toBe(false)
   })
 
-  it('[#227:REQ-014] throws naming dist/assets when the assets directory is missing', () => {
+  it('[#227:REQ-014] throws the missing-directory guard message, before listing, when dist/assets is absent', () => {
     const { deps } = fsDouble({ 'dist/index.html': '<html>' })
-    expect(() => measureBundle('dist', deps)).toThrow(/dist\/assets/)
+    const guarded = {
+      ...deps,
+      readdirSync: () => {
+        throw new Error('READDIR-REACHED')
+      },
+    }
+    expect(() => measureBundle('dist', guarded)).toThrow(
+      /No dist\/assets directory found at dist\/assets/
+    )
+    expect(() => measureBundle('dist', guarded)).not.toThrow(/READDIR-REACHED/)
   })
 
-  it('[#227:REQ-014] throws, rather than reporting 0.0, when there is no .js file', () => {
+  it('[#227:REQ-014] throws the no-.js message, rather than reporting 0.0, when there is no .js file', () => {
     const { deps } = fsDouble({ 'dist/assets/style.css': 'a{}' })
-    expect(() => measureBundle('dist', deps)).toThrow(/dist\/assets/)
+    expect(() => measureBundle('dist', deps)).toThrow(
+      /contains no \.js file; refusing to report 0.0 KB/
+    )
+  })
+
+  it('[#227:REQ-014] names the offending file in the instrumented-build message', () => {
+    const { deps } = fsDouble({ 'dist/assets/index-a.js': 'window.__coverage__' })
+    expect(() => measureBundle('dist', deps)).toThrow(
+      /dist\/assets\/index-a\.js contains __coverage__: the build is instrumented/
+    )
   })
 
   it('[#227:REQ-014] [#227:RISK-04] throws naming "instrumented" when a counted file holds the coverage marker', () => {
