@@ -27,10 +27,10 @@ function makeProject(mutate?: (layers: Layers, a: string, cal: string) => void, 
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'src/a.ts'), A_SRC)
   fs.writeFileSync(path.join(dir, 'src/cal.ts'), CAL_SRC)
-  fs.mkdirSync(path.join(dir, '.claude'), { recursive: true })
+  fs.mkdirSync(path.join(dir, '.waypoint'), { recursive: true })
   fs.writeFileSync(
-    path.join(dir, '.claude/STANDARDS.md'),
-    '# Standards\n\n**Coverage method version:** `v3` - fixture\n'
+    path.join(dir, '.waypoint/stack.md'),
+    '# Stack facts\n\n## coverage\n\n- **Coverage method version:** `v3` - fixture\n'
   )
   // goodLayers keys are relative to the fake root; rebuild with the real paths.
   const layers = goodLayers(a, cal)

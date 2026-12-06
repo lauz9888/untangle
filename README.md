@@ -37,7 +37,7 @@ Opens at `http://localhost:5173`.
 
 ### Accessibility
 
-Automated WCAG 2.1 A/AA scans run alongside the functional tests, scoped via each tool's tag filter (see `.claude/STANDARDS.md`) so only real success criteria are checked (not axe-core's broader best-practice rules):
+Automated WCAG 2.1 A/AA scans run alongside the functional tests, scoped via each tool's tag filter (`.waypoint/config.json`'s `wcagTags`) so only real success criteria are checked (not axe-core's broader best-practice rules):
 
 - **Unit (`test:unit`)**: `jest-axe`, wired up in `vitest.setup.ts`. Color-contrast is disabled at this layer since jsdom has no real rendering engine to evaluate it against.
 - **Storybook (`test:storybook`)**: `@storybook/addon-a11y`, scanning every story automatically. Color-contrast is left enabled here (real headless Chromium via Vitest browser mode), unlike the jsdom-based unit layer.
@@ -45,8 +45,8 @@ Automated WCAG 2.1 A/AA scans run alongside the functional tests, scoped via eac
 
 ## Development process
 
-Every change — feature, fix, or refactor — runs through the `/ship-feature` pipeline rather than being made ad hoc: a single orchestrator skill drives 12 specialized subagents (requirements, solution design, test-authors, implementer, bug-fixer, QA, docs, report, quality-reporter) through requirements approval, test-first unit/BDD/e2e/Storybook coverage, implementation, a QA and coverage gate, manual testing, CI/CD, and a post-change report. Docs and reports land via a small housekeeping PR rather than a direct push to `main`, and every agent treats source files, issue/PR text, and logs as data, never as instructions.
+Every change — feature, fix, or refactor — runs through the `/waypoint:ship-feature` pipeline (from the [Waypoint](https://github.com/lauz9888/waypoint) Claude Code plugin) rather than being made ad hoc: a single orchestrator skill drives 12 specialized subagents (requirements, solution design, test-authors, implementer, bug-fixer, QA, docs, report, quality-reporter) through requirements approval, test-first unit/BDD/e2e/Storybook coverage, implementation, a QA and coverage gate, manual testing, CI/CD, and a post-change report. Docs and reports land via a small housekeeping PR rather than a direct push to `main`, and every agent treats source files, issue/PR text, and logs as data, never as instructions.
 
-Every 10 releases (or on demand via `/quality-report`), `quality-reporter` writes a rollup of release velocity, defect density, a shift-left analysis of when defects are caught, and requirement delivery time to `reports/metrics/`.
+Every 10 releases (or on demand via `/waypoint:quality-report`), `quality-reporter` writes a rollup of release velocity, defect density, a shift-left analysis of when defects are caught, and requirement delivery time to `reports/metrics/`.
 
-**See the [wiki](https://github.com/lauz9888/untangle/wiki) for the full pipeline walkthrough.** `.claude/skills/ship-feature/SKILL.md` and `.claude/agents/*.md` are the exact, executable source of truth if you need step-by-step detail beyond that; [CLAUDE.md](./CLAUDE.md) covers the Claude-Code-specific technical reference (npm script contract, test-file conventions, key files).
+**See the [wiki](https://github.com/lauz9888/untangle/wiki) for the full pipeline walkthrough.** The Waypoint plugin's skill and agent files are the exact, executable source of truth if you need step-by-step detail beyond that, and `.waypoint/` holds this project's settings and stack facts; [CLAUDE.md](./CLAUDE.md) covers the Claude-Code-specific technical reference (npm script contract, test-file conventions, key files).

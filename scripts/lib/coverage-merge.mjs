@@ -24,7 +24,7 @@ export const SIGNAL_PREFIX = 'Coverage signal:'
 export const CALIBRATION_MARKER = 'coverage-calibration-statement'
 
 // Known secondary-only artefact classes. The ids are the stable ids listed in
-// .claude/STANDARDS.md ("Known secondary-only artefact classes"); a unit test asserts
+// .waypoint/stack.md ("Known secondary-only artefact classes"); a unit test asserts
 // the two lists agree. Anything a secondary layer reports that matches none of these
 // is "unclassified" and fails validity check 4.
 export const ARTEFACT_CLASSES = [

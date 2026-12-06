@@ -9,7 +9,7 @@ import ToastNotification from '../../../src/components/ToastNotification.vue'
 import App from '../../../src/App.vue'
 
 // toHaveNoViolations matcher is registered globally in vitest.setup.ts.
-// Mirrors .claude/STANDARDS.md's WCAG conformance scope.
+// Must equal .waypoint/config.json's wcagTags.
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
 // jsdom has no real rendering engine to evaluate color-contrast against;

@@ -130,13 +130,8 @@ jobs:
       # redundant download.
 
   coverage-merge:
-    name: Combined coverage (statements >=90%, branches >=90%, see .claude/STANDARDS.md)
+    name: Combined coverage (thresholds from .waypoint/config.json)
     runs-on: ubuntu-latest
-    env:
-      # Mirrors the threshold documented in .claude/STANDARDS.md — update
-      # both together if this ever changes.
-      COVERAGE_THRESHOLD: 90
-      BRANCH_COVERAGE_THRESHOLD: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -144,6 +139,13 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # .waypoint/config.json is the only place the thresholds are set (Waypoint
+      # STANDARDS.md "Combined coverage threshold"), so CI and the pipeline's QA
+      # gate can't drift apart.
+      - name: Read coverage thresholds from .waypoint/config.json
+        run: |
+          echo "COVERAGE_THRESHOLD=$(node -p "require('./.waypoint/config.json').coverage.statements")" >> "$GITHUB_ENV"
+          echo "BRANCH_COVERAGE_THRESHOLD=$(node -p "require('./.waypoint/config.json').coverage.branches")" >> "$GITHUB_ENV"
       # scripts/merge-coverage.mjs invokes `npx playwright test` directly
       # (not via `npm run test:e2e`), which bypasses the `pretest:e2e` npm
       # lifecycle hook — the browser must be installed explicitly here.
