@@ -100,6 +100,8 @@ export default tseslint.config(
       '.stryker-tmp/',
       '.lighthouseci/',
       'reports/mutation/',
+      '.vitest-attachments/',
+      'src/components/__screenshots__/',
     ],
   }
 )

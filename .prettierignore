@@ -3,3 +3,5 @@ storybook-static/
 .stryker-tmp/
 .lighthouseci/
 reports/mutation/
+.vitest-attachments/
+src/components/__screenshots__/

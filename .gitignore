@@ -15,3 +15,7 @@ storybook-static/
 .stryker-tmp/
 .lighthouseci/
 reports/mutation/
+
+.vitest-attachments/
+*-win32.png
+*-darwin.png

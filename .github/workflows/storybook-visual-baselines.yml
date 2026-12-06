@@ -1,0 +1,52 @@
+name: Storybook visual baselines
+
+# Renders Linux baselines in the pinned Playwright image and uploads them as an
+# artifact. It never commits or pushes; the orchestrator commits the images.
+# Triggered by workflow_dispatch, or by a push whose commit message contains the
+# update marker (read only in the job-level `if:`).
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render baselines
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update-baselines]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: storybook-visual-baselines-${{ github.ref }}
+      cancel-in-progress: false
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Render baselines
+        env:
+          UNTANGLE_VISUAL: update
+        run: npm run test:storybook:visual -- --update
+      - name: Verify second pass is stable
+        env:
+          UNTANGLE_VISUAL: compare
+        run: npm run test:storybook:visual
+      - name: Inventory baselines
+        run: UNTANGLE_VISUAL_INVENTORY=1 npx vitest run tests/unit/storybook-visual/baselines.integration.test.ts
+      - name: Upload baselines
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-visual-baselines
+          path: src/components/__screenshots__/
+          if-no-files-found: error
