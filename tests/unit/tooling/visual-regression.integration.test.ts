@@ -141,15 +141,23 @@ describe('storybook-visual-baselines.yml (REQ-010, REQ-021)', () => {
 })
 
 describe('tolerance and determinism guards', () => {
-  it('[#241:REQ-004] allowedMismatchedPixelRatio: 0.01 appears exactly once in the config', () => {
-    expect(config.match(/allowedMismatchedPixelRatio:\s*0\.01\b/g) ?? []).toHaveLength(1)
+  it('[#241:REQ-004] allowedMismatchedPixels: 50 appears exactly once in the config', () => {
+    expect(config.match(/allowedMismatchedPixels:\s*50(?!\d)/g) ?? []).toHaveLength(1)
   })
 
-  it('[#241:REQ-004] no story sets a tolerance', () => {
+  it('[#241:REQ-004] no allowedMismatchedPixelRatio in the config or any story', () => {
+    expect(config).not.toMatch(/allowedMismatchedPixelRatio/)
     const dir = path.join(root, 'src/components')
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.stories.ts'))) {
-      expect(fs.readFileSync(path.join(dir, f), 'utf8')).not.toMatch(/allowedMismatchedPixelRatio/)
+      expect(fs.readFileSync(path.join(dir, f), 'utf8'), f).not.toMatch(
+        /allowedMismatchedPixelRatio/
+      )
     }
+  })
+
+  it('[#241:REQ-004] no other tolerance override (threshold, includeAA) so pixelmatch defaults stay', () => {
+    expect(config).not.toMatch(/\bthreshold\b/)
+    expect(config).not.toMatch(/\bincludeAA\b/)
   })
 
   it('[#241:REQ-018] config sets no retry', () => {
