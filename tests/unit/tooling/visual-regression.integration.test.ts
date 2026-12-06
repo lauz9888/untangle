@@ -48,6 +48,8 @@ function visualJobProblems(text: string): string[] {
   if (!/npm run test:storybook:visual\b/.test(job)) p.push('does not run test:storybook:visual')
   if (!/if:\s*failure\(\)/.test(job)) p.push('upload not if: failure()')
   if (!/name:\s*storybook-visual-diffs\s*$/m.test(job)) p.push('artifact name wrong')
+  // [regression #256] .vitest-attachments/ is a hidden dir; upload-artifact@v4 skips it by default.
+  if (!/include-hidden-files:\s*true\s*$/m.test(job)) p.push('include-hidden-files: true missing')
   if (/continue-on-error/.test(job)) p.push('continue-on-error')
   if (/retry|--retries/.test(job)) p.push('retry configured')
   if (/playwright install/.test(job)) p.push('playwright install step')
