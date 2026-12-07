@@ -18,6 +18,13 @@ sb.mock(import('../src/composables/useCompletedPanel'), { spy: true })
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
 const preview: Preview = {
+  // Deterministic rendering for visual regression (harmless in real Storybook).
+  beforeAll: () => {
+    const style = document.createElement('style')
+    style.textContent =
+      '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }'
+    document.head.appendChild(style)
+  },
   parameters: {
     viewport: { options: UNTANGLE_VIEWPORTS },
     a11y: {

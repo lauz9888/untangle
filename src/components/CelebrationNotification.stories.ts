@@ -95,6 +95,7 @@ export const WithHeaderAbove: Story = {
 }
 
 export const CloseButtonFocused: Story = {
+  parameters: { visual: { keepFocus: true } },
   beforeEach: () => seed('Nicely done. That one is off your plate.'),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

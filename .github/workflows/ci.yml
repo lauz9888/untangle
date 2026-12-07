@@ -132,6 +132,40 @@ jobs:
       # same pinned browser version as e2e-tests/coverage-merge, so no
       # redundant download.
 
+  storybook-visual:
+    name: Storybook visual regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host
+    env:
+      UNTANGLE_VISUAL: compare
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Trust the workspace (container uid differs from checkout owner)
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm ci
+      - name: Compare story screenshots with committed baselines
+        run: npm run test:storybook:visual
+      - name: Inventory baselines
+        run: UNTANGLE_VISUAL_INVENTORY=1 npx vitest run tests/unit/storybook-visual/baselines.integration.test.ts
+      - name: Upload visual diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-visual-diffs
+          path: |
+            .vitest-attachments/
+            src/components/__screenshots__/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   coverage-merge:
     name: Combined coverage (thresholds from .waypoint/config.json)
     runs-on: ubuntu-latest

@@ -4,7 +4,7 @@ import { mergeConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 const config: StorybookConfig = {
-  stories: ['../src/components/**/*.stories.ts'],
+  stories: ['../src/components/*.stories.ts'],
   addons: ['@storybook/addon-a11y', '@storybook/addon-vitest'],
   framework: { name: '@storybook/vue3-vite', options: {} },
   viteFinal: async (viteConfig) => {

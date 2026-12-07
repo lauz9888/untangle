@@ -40,6 +40,7 @@ export const Default: Story = {
 // Mobile header single-row change, req 14: a visible 2px focus ring at <=640px.
 // The rule is media-scoped, so resize the real browser viewport first.
 export const MobileFocusRing: Story = {
+  parameters: { visual: { keepFocus: true } },
   globals: { viewport: { value: 'untangleMobile', isRotated: false } },
   play: async ({ canvasElement }) => {
     expect(window.matchMedia('(max-width: 640px)').matches).toBe(true)

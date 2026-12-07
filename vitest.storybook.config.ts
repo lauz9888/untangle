@@ -1,15 +1,31 @@
 import { defineConfig } from 'vitest/config'
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
+import { parseVisualMode, skipNotice } from './.storybook/visual-mode'
+
+// Evaluated once in the main Vitest process, so the notice prints once per run.
+const notice = skipNotice(parseVisualMode(process.env.UNTANGLE_VISUAL))
+// Vitest may evaluate the config more than once; an env marker keeps it to one notice.
+if (notice && !process.env.UNTANGLE_VISUAL_NOTICED) {
+  process.env.UNTANGLE_VISUAL_NOTICED = '1'
+  console.info(notice)
+}
 
 export default defineConfig({
+  define: { __UNTANGLE_VISUAL__: JSON.stringify(process.env.UNTANGLE_VISUAL ?? '') },
   plugins: [storybookTest({ configDir: '.storybook' })],
   test: {
     name: 'storybook',
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright(),
+      provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
+      expect: {
+        toMatchScreenshot: {
+          comparatorName: 'pixelmatch',
+          comparatorOptions: { allowedMismatchedPixels: 50 },
+        },
+      },
       instances: [{ browser: 'chromium' }],
     },
     setupFiles: ['./.storybook/vitest.setup.ts'],

@@ -30,6 +30,7 @@
     "build-storybook": "storybook build",
     "pretest:storybook": "playwright install chromium",
     "test:storybook": "vitest run --config vitest.storybook.config.ts",
+    "test:storybook:visual": "vitest run --config vitest.storybook.config.ts",
     "pretest:storybook:interactive": "playwright install chromium",
     "test:storybook:interactive": "playwright test --config playwright.storybook.config.ts"
   },

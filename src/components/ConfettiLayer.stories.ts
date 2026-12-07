@@ -50,6 +50,9 @@ const state = {
 const meta: Meta<typeof ConfettiLayer> = {
   title: 'Components/ConfettiLayer',
   component: ConfettiLayer,
+  // Every other story is captured at desktop and mobile widths; the confetti
+  // layer is not width-responsive, so only the desktop baseline is taken.
+  parameters: { visual: { mobile: false } },
   beforeEach: () => {
     mocked(useCelebration).mockReturnValue(state as unknown as ReturnType<typeof useCelebration>)
   },
@@ -79,5 +82,14 @@ export const Bursting: Story = {
     expect(layer.querySelectorAll('.confetti-piece')).toHaveLength(24)
     expect(layer.querySelectorAll('[tabindex], a, button, input, select, textarea')).toHaveLength(0)
     expect(getComputedStyle(layer).pointerEvents).toBe('none')
+    // Animations are disabled for visual regression, which leaves every piece
+    // parked off-screen; give each a fixed scatter so the screenshot is stable.
+    layer.querySelectorAll<HTMLElement>('.confetti-piece').forEach((piece, id) => {
+      piece.style.top = `${(id * 7) % 80}vh`
+      piece.style.transform = 'none'
+    })
+    // The headless browser emulates prefers-reduced-motion: reduce, which hides the whole layer
+    // (display: none); force it visible so the baseline shows the pieces. Assertions are above.
+    ;(layer as HTMLElement).style.display = 'block'
   },
 }
