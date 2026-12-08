@@ -12,6 +12,7 @@ sb.mock(import('../src/composables/useTaskDetail'))
 sb.mock(import('../src/composables/useAddTaskModal'), { spy: true })
 sb.mock(import('../src/composables/useCelebration'), { spy: true })
 sb.mock(import('../src/composables/useCompletedPanel'), { spy: true })
+sb.mock(import('../src/composables/useEnergyFilter'), { spy: true })
 
 // Must equal .waypoint/config.json's wcagTags exactly — do not
 // hardcode a second copy of this literal anywhere else.

@@ -9,7 +9,12 @@ import {
 import { useTasks, type Task } from '../composables/useTasks'
 import { useTaskDetail } from '../composables/useTaskDetail'
 import { useCelebration } from '../composables/useCelebration'
-import { groupActiveTasksBySection, type FocusTarget } from '../composables/useBoardOrdering'
+import {
+  groupActiveTasksBySection,
+  visibleTasks,
+  type FocusTarget,
+} from '../composables/useBoardOrdering'
+import { useEnergyFilter } from '../composables/useEnergyFilter'
 
 const { expanded, toggle } = useSectionCollapse()
 const { tasks } = useTasks()
@@ -22,9 +27,17 @@ const {
   lastOpenedTaskSection,
 } = useTaskDetail()
 
+const { visibility } = useEnergyFilter()
+
 const tasksBySection = computed<Record<SectionKey, Task[]>>(() =>
   groupActiveTasksBySection(tasks.value)
 )
+
+const visibleBySection = computed<Record<SectionKey, Task[]>>(() => ({
+  now: visibleTasks(tasksBySection.value.now, visibility.value),
+  next: visibleTasks(tasksBySection.value.next, visibility.value),
+  later: visibleTasks(tasksBySection.value.later, visibility.value),
+}))
 
 // Local, non-reactive map of task id -> rendered open-button element, used only for the
 // focus-return watcher below. Vue's :ref callback fires with null on unmount, which deletes a
@@ -78,7 +91,7 @@ watch(isTaskDetailOpen, (open, wasOpen) => {
 </script>
 
 <template>
-  <div class="now-next-later-board">
+  <div id="now-next-later-board" class="now-next-later-board">
     <CollapsibleSection
       v-for="section in SECTION_DEFS"
       :key="section.key"
@@ -87,8 +100,8 @@ watch(isTaskDetailOpen, (open, wasOpen) => {
       :expanded="expanded[section.key]"
       @toggle="toggle(section.key)"
     >
-      <ul v-if="tasksBySection[section.key].length > 0" class="task-list">
-        <li v-for="task in tasksBySection[section.key]" :key="task.id" class="task-item">
+      <ul v-if="visibleBySection[section.key].length > 0" class="task-list">
+        <li v-for="task in visibleBySection[section.key]" :key="task.id" class="task-item">
           <input
             :id="`task-${task.id}-done`"
             type="checkbox"
@@ -106,6 +119,9 @@ watch(isTaskDetailOpen, (open, wasOpen) => {
           </button>
         </li>
       </ul>
+      <p v-else-if="tasksBySection[section.key].length > 0" class="section-hidden-message">
+        Tasks hidden by energy level
+      </p>
     </CollapsibleSection>
   </div>
 </template>
@@ -133,6 +149,11 @@ watch(isTaskDetailOpen, (open, wasOpen) => {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+.section-hidden-message {
+  margin: 0;
+  color: #595959;
+  font-size: 0.9rem;
 }
 .task-item {
   display: flex;

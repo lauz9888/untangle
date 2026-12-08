@@ -4,6 +4,7 @@ import EnergySelector from './components/EnergySelector.vue'
 import EncourageButton from './components/EncourageButton.vue'
 import ToughLoveButton from './components/ToughLoveButton.vue'
 import ToastNotification from './components/ToastNotification.vue'
+import EnergyFilterToggle from './components/EnergyFilterToggle.vue'
 import NowNextLaterBoard from './components/NowNextLaterBoard.vue'
 import AddTaskButton from './components/AddTaskButton.vue'
 import AddTaskModal from './components/AddTaskModal.vue'
@@ -65,6 +66,7 @@ const isAnyModalOpen = computed(
           </div>
         </div>
       </header>
+      <EnergyFilterToggle />
       <NowNextLaterBoard />
       <ToastNotification />
     </div>

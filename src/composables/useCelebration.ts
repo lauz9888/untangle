@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue'
 import { useTasks } from './useTasks'
+import { useEnergyFilter } from './useEnergyFilter'
 import { getCompletionFocusTarget, type FocusTarget } from './useBoardOrdering'
 
 export const CELEBRATION_AUTO_DISMISS_MS = 6000
@@ -219,7 +220,11 @@ function toggleTaskDoneWithCelebration(
   }
   const wasDone = task.done
   if (!wasDone && options?.computeFocusTarget !== false) {
-    completionFocusTarget.value = getCompletionFocusTarget(store.tasks.value, taskId)
+    completionFocusTarget.value = getCompletionFocusTarget(
+      store.tasks.value,
+      taskId,
+      useEnergyFilter().visibility.value
+    )
   }
   store.toggleTaskDone(taskId)
   if (!wasDone) {
