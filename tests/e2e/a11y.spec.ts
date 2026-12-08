@@ -307,7 +307,7 @@ test.describe('energy filter states', () => {
     page,
   }) => {
     await expect(page.getByRole('button', { name: 'Show 2 higher-energy tasks' })).toBeVisible()
-    await expect(page.getByText('Tasks hidden by energy level')).toBeVisible()
+    await expect(page.getByText('Tasks hidden by energy level', { exact: true })).toBeVisible()
 
     const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
     expect(results.violations).toEqual([])

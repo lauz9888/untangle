@@ -72,7 +72,9 @@ test('selecting Low hides Medium and High tasks in every section, and the contro
   await expect(revealButton(page)).toHaveText('Show 4 higher-energy tasks')
   await expect(revealButton(page)).toHaveAttribute('aria-expanded', 'false')
 
-  await revealButton(page).click()
+  // Keyboard path: WebKit does not focus a button on mouse click, so focus explicitly.
+  await revealButton(page).focus()
+  await page.keyboard.press('Enter')
   for (const t of MIXED()) await expect(taskItem(page, t.name as string)).toBeVisible()
   await expect(revealButton(page)).toHaveText('Hide 4 higher-energy tasks')
   await expect(revealButton(page)).toHaveAttribute('aria-expanded', 'true')
@@ -318,7 +320,8 @@ test('a polite status region announces the hidden count on change without moving
   await expect(energyStatus(page)).toHaveCount(1)
   await expect(energyStatus(page)).toHaveText('')
 
-  await energyButton(page, 'Low').click()
+  await energyButton(page, 'Low').focus()
+  await page.keyboard.press('Enter')
   await expect(energyStatus(page)).toHaveText('4 tasks hidden by energy level')
   await expect(energyButton(page, 'Low')).toBeFocused()
 
