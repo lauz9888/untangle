@@ -4,6 +4,9 @@ import {
   addTaskModal,
   completedButton,
   completedRowButton,
+  energyButton,
+  makeTask,
+  seedTasks,
   sectionContent,
   taskDoneToggle,
   taskItem,
@@ -93,4 +96,30 @@ test('@smoke completing a task removes it from the board, lists it as Completed,
   await expect(taskItem(page, name)).toHaveCount(0)
   await completedButton(page).click()
   await expect(completedRowButton(page, name)).toBeVisible()
+})
+
+test('@smoke energy filter hides higher-energy tasks, reveals and re-hides them [#260:REQ-001][#260:REQ-002][#260:REQ-006][#260:REQ-007]', async ({
+  page,
+}) => {
+  await seedTasks(page, [
+    makeTask({ id: 1, name: 'Smoke low', energyLevel: 'low', createdAt: 1000 }),
+    makeTask({ id: 2, name: 'Smoke plain', energyLevel: null, createdAt: 2000 }),
+    makeTask({ id: 3, name: 'Smoke high', energyLevel: 'high', section: 'later', createdAt: 3000 }),
+  ])
+  await page.reload()
+  await expect(taskItem(page, 'Smoke high')).toBeVisible()
+
+  await energyButton(page, 'Low').click()
+  await expect(taskItem(page, 'Smoke low')).toBeVisible()
+  await expect(taskItem(page, 'Smoke plain')).toBeVisible()
+  await expect(taskItem(page, 'Smoke high')).toHaveCount(0)
+  const reveal = page.getByRole('button', { name: /higher-energy/ })
+  await expect(reveal).toHaveText('Show 1 higher-energy task')
+
+  await reveal.click()
+  await expect(taskItem(page, 'Smoke high')).toBeVisible()
+  await expect(reveal).toHaveText('Hide 1 higher-energy task')
+
+  await reveal.click()
+  await expect(taskItem(page, 'Smoke high')).toHaveCount(0)
 })

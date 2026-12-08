@@ -289,3 +289,60 @@ test.describe('Now/Next/Later sections at mobile viewport (375x812)', () => {
     expect(results.violations).toEqual([])
   })
 })
+
+const ENERGY_MIX = () => [
+  makeTask({ id: 1, name: 'Low now', section: 'now', energyLevel: 'low', createdAt: 1000 }),
+  makeTask({ id: 2, name: 'Medium now', section: 'now', energyLevel: 'medium', createdAt: 2000 }),
+  makeTask({ id: 3, name: 'High next', section: 'next', energyLevel: 'high', createdAt: 3000 }),
+]
+
+test.describe('energy filter states', () => {
+  test.beforeEach(async ({ page }) => {
+    await seedTasks(page, ENERGY_MIX())
+    await page.reload()
+    await energyButton(page, 'Low').click()
+  })
+
+  test('[#260:REQ-018] has no violations with the reveal control showing hidden tasks and an all-hidden section message', async ({
+    page,
+  }) => {
+    await expect(page.getByRole('button', { name: 'Show 2 higher-energy tasks' })).toBeVisible()
+    await expect(page.getByText('Tasks hidden by energy level')).toBeVisible()
+
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+    expect(results.violations).toEqual([])
+  })
+
+  test('[#260:REQ-018] has no violations with the higher-energy tasks revealed', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Show 2 higher-energy tasks' }).click()
+    await expect(page.getByRole('button', { name: 'Hide 2 higher-energy tasks' })).toBeVisible()
+
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+    expect(results.violations).toEqual([])
+  })
+
+  test('[#260:REQ-018] has no violations with the reveal control focused', async ({ page }) => {
+    await page.getByRole('button', { name: /higher-energy/ }).focus()
+
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+    expect(results.violations).toEqual([])
+  })
+})
+
+test.describe('energy filter at mobile viewport (375x812)', () => {
+  test.use({ viewport: { width: 375, height: 812 } })
+
+  test('[#260:REQ-018] has no violations with the reveal control and all-hidden message', async ({
+    page,
+  }) => {
+    await seedTasks(page, ENERGY_MIX())
+    await page.reload()
+    await energyButton(page, 'Low').click()
+    await expect(page.getByRole('button', { name: /higher-energy/ })).toBeVisible()
+
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+    expect(results.violations).toEqual([])
+  })
+})
