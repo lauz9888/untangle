@@ -41,13 +41,13 @@ function expectedBaselines(): { desktop: Expected[]; mobile: Expected[]; stories
 }
 
 describe('expected baseline set derived from story files', () => {
-  it('[#241:REQ-001][#241:REQ-002] yields 48 desktop + 46 mobile = 94 unique names', () => {
+  it('[#241:REQ-001][#241:REQ-002] yields 54 desktop + 52 mobile = 106 unique names', () => {
     const { desktop, mobile, stories } = expectedBaselines()
-    expect(stories).toBe(48)
-    expect(desktop).toHaveLength(48)
-    expect(mobile).toHaveLength(46)
+    expect(stories).toBe(54)
+    expect(desktop).toHaveLength(54)
+    expect(mobile).toHaveLength(52)
     const all = [...desktop, ...mobile].map((e) => `${e.file}/${e.name}`)
-    expect(new Set(all).size).toBe(94)
+    expect(new Set(all).size).toBe(106)
   })
 
   it('[#241:REQ-002] ConfettiLayer stories have desktop baselines only', () => {
@@ -72,12 +72,12 @@ describe.skipIf(process.env.UNTANGLE_VISUAL_INVENTORY !== '1')('baselines on dis
     return out.sort()
   }
 
-  it('[#241:REQ-001][#241:REQ-002][#241:REQ-017] disk matches the expected set exactly (94, none missing, none orphaned)', () => {
+  it('[#241:REQ-001][#241:REQ-002][#241:REQ-017] disk matches the expected set exactly (106, none missing, none orphaned)', () => {
     const want = expected.map((e) => `${e.file}/${e.name}`).sort()
     const have = onDisk()
     expect(want.filter((w) => !have.includes(w))).toEqual([])
     expect(have.filter((h) => !want.includes(h))).toEqual([])
-    expect(have).toHaveLength(94)
+    expect(have).toHaveLength(106)
   })
 
   it('[#241:RISK-08] only -chromium-linux.png files are committed', () => {

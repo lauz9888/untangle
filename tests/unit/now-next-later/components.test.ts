@@ -124,6 +124,28 @@ vi.mock('../../../src/composables/useTaskDetail', () => ({
   useTaskDetail: () => taskDetailState,
 }))
 
+// The board filters through useEnergyFilter().visibility (the pure helpers in useBoardOrdering do
+// the work); App.vue also mounts EnergyFilterToggle, which reads hiddenCount/isRevealed.
+const filterState = {
+  hiddenCount: ref(0),
+  isRevealed: ref(false),
+  visibility: ref<{ selectedLevel: 'low' | 'medium' | 'high' | null; revealed: boolean }>({
+    selectedLevel: null,
+    revealed: false,
+  }),
+  toggleReveal: vi.fn(),
+}
+
+vi.mock('../../../src/composables/useEnergyFilter', () => ({
+  useEnergyFilter: () => filterState,
+}))
+
+function setFilter(selectedLevel: 'low' | 'medium' | 'high' | null, revealed = false) {
+  energyState.selectedLevel.value = selectedLevel
+  filterState.visibility.value = { selectedLevel, revealed }
+  filterState.isRevealed.value = revealed
+}
+
 let mountedWrappers: VueWrapper[] = []
 
 function mountTracked(component: Parameters<typeof mount>[0], props?: Record<string, unknown>) {
@@ -162,6 +184,10 @@ beforeEach(() => {
   taskDetailState.lastOpenedTaskId.value = null
   taskDetailState.lastOpenedTaskSection.value = null
   taskDetailState.open.mockReset()
+
+  filterState.hiddenCount.value = 0
+  filterState.toggleReveal.mockReset()
+  setFilter(null)
 })
 
 afterEach(() => {
@@ -520,6 +546,190 @@ describe('CollapsibleSection', () => {
   })
 })
 
+describe('NowNextLaterBoard energy filter', () => {
+  type Level = 'low' | 'medium' | 'high' | null
+  function task(
+    id: number,
+    name: string,
+    energyLevel: Level | 'bogus',
+    section: 'now' | 'next' | 'later' = 'now',
+    createdAt = id
+  ) {
+    return { id, name, section, done: false, createdAt, energyLevel } as unknown as FakeTask
+  }
+
+  function sectionOf(wrapper: VueWrapper, key: string) {
+    return wrapper
+      .findAllComponents(CollapsibleSection)
+      .find((section) => section.props('sectionKey') === key)!
+  }
+
+  it('[#260:REQ-001][#260:REQ-002] with Low selected hides Medium and High tasks in every section and keeps Low and no-energy tasks', () => {
+    tasksState.tasks.value = [
+      task(1, 'Low now', 'low', 'now'),
+      task(2, 'None now', null, 'now'),
+      task(3, 'Medium now', 'medium', 'now'),
+      task(4, 'High next', 'high', 'next'),
+      task(5, 'Low next', 'low', 'next'),
+      task(6, 'Medium later', 'medium', 'later'),
+      task(7, 'None later', null, 'later'),
+    ]
+    setFilter('low')
+    const wrapper = mountTracked(NowNextLaterBoard)
+
+    expect(sectionOf(wrapper, 'now').text()).toContain('Low now')
+    expect(sectionOf(wrapper, 'now').text()).toContain('None now')
+    expect(sectionOf(wrapper, 'now').text()).not.toContain('Medium now')
+    expect(sectionOf(wrapper, 'next').text()).toContain('Low next')
+    expect(sectionOf(wrapper, 'next').text()).not.toContain('High next')
+    expect(sectionOf(wrapper, 'later').text()).toContain('None later')
+    expect(sectionOf(wrapper, 'later').text()).not.toContain('Medium later')
+    expect(wrapper.find('#task-3-done').exists()).toBe(false)
+    expect(wrapper.find('#task-4-done').exists()).toBe(false)
+  })
+
+  it('[#260:REQ-001][#260:REQ-002] with Medium selected hides only High tasks', () => {
+    tasksState.tasks.value = [
+      task(1, 'Low', 'low'),
+      task(2, 'Medium', 'medium'),
+      task(3, 'High', 'high'),
+      task(4, 'None', null),
+    ]
+    setFilter('medium')
+    const wrapper = mountTracked(NowNextLaterBoard)
+
+    expect(wrapper.findAll('.task-item')).toHaveLength(3)
+    expect(wrapper.text()).not.toContain('High')
+  })
+
+  it.each([null, 'high'] as const)(
+    '[#260:REQ-001][#260:REQ-003] with selection %s nothing is hidden and no message shows',
+    (level) => {
+      tasksState.tasks.value = [
+        task(1, 'Low', 'low'),
+        task(2, 'Medium', 'medium', 'next'),
+        task(3, 'High', 'high', 'later'),
+      ]
+      setFilter(level)
+      const wrapper = mountTracked(NowNextLaterBoard)
+
+      expect(wrapper.findAll('.task-item')).toHaveLength(3)
+      expect(wrapper.find('.section-hidden-message').exists()).toBe(false)
+    }
+  )
+
+  it('[#260:REQ-011] a section whose tasks are all hidden shows the message and no list; a truly empty section shows neither', () => {
+    tasksState.tasks.value = [
+      task(1, 'Low now', 'low', 'now'),
+      task(2, 'Medium next', 'medium', 'next'),
+      task(3, 'High next', 'high', 'next'),
+    ]
+    setFilter('low')
+    const wrapper = mountTracked(NowNextLaterBoard)
+
+    const now = sectionOf(wrapper, 'now')
+    expect(now.find('ul').exists()).toBe(true)
+    expect(now.find('.section-hidden-message').exists()).toBe(false)
+
+    const next = sectionOf(wrapper, 'next')
+    expect(next.find('ul').exists()).toBe(false)
+    expect(next.find('.section-hidden-message').text()).toBe('Tasks hidden by energy level')
+
+    const later = sectionOf(wrapper, 'later')
+    expect(later.find('ul').exists()).toBe(false)
+    expect(later.find('.section-hidden-message').exists()).toBe(false)
+    expect(later.text()).not.toContain('Tasks hidden by energy level')
+  })
+
+  it('[#260:REQ-011] done tasks above the level do not trigger the all-hidden message', () => {
+    tasksState.tasks.value = [{ ...task(1, 'Done high', 'high'), done: true }]
+    setFilter('low')
+    const wrapper = mountTracked(NowNextLaterBoard)
+    expect(wrapper.find('.section-hidden-message').exists()).toBe(false)
+  })
+
+  it('[#260:REQ-006][#260:REQ-011] when revealed every task renders in createdAt order and the message is gone', () => {
+    tasksState.tasks.value = [
+      task(1, 'Third', 'high', 'now', 300),
+      task(2, 'First', 'low', 'now', 100),
+      task(3, 'Second', 'medium', 'now', 200),
+      task(4, 'Only high', 'high', 'next'),
+    ]
+    setFilter('low', true)
+    const wrapper = mountTracked(NowNextLaterBoard)
+
+    const names = sectionOf(wrapper, 'now')
+      .findAll('li')
+      .map((li) => li.text())
+    expect(names[0]).toContain('First')
+    expect(names[1]).toContain('Second')
+    expect(names[2]).toContain('Third')
+    expect(sectionOf(wrapper, 'next').text()).toContain('Only high')
+    expect(wrapper.find('.section-hidden-message').exists()).toBe(false)
+  })
+
+  it('[#260:REQ-005] reacts to a selection change without remounting', async () => {
+    tasksState.tasks.value = [task(1, 'Low', 'low'), task(2, 'High', 'high')]
+    const wrapper = mountTracked(NowNextLaterBoard)
+    expect(wrapper.text()).toContain('High')
+
+    setFilter('low')
+    await nextTick()
+    expect(wrapper.text()).not.toContain('High')
+
+    setFilter('low', true)
+    await nextTick()
+    expect(wrapper.text()).toContain('High')
+  })
+
+  it('[#260:REQ-020] filtering a collapsed section neither toggles nor changes its collapse state', async () => {
+    sectionState.expanded.now = false
+    tasksState.tasks.value = [task(1, 'High', 'high'), task(2, 'Low', 'low')]
+    const wrapper = mountTracked(NowNextLaterBoard)
+
+    setFilter('low')
+    await nextTick()
+    setFilter('low', true)
+    await nextTick()
+    setFilter(null)
+    await nextTick()
+
+    expect(sectionState.toggle).not.toHaveBeenCalled()
+    expect(sectionState.expanded.now).toBe(false)
+    expect(sectionOf(wrapper, 'now').props('expanded')).toBe(false)
+  })
+
+  it('[#260:REQ-013] a task with an unrecognised stored energyLevel renders at every selection', () => {
+    tasksState.tasks.value = [task(1, 'Odd one', 'bogus')]
+    for (const level of ['low', 'medium', 'high', null] as const) {
+      setFilter(level)
+      const wrapper = mountTracked(NowNextLaterBoard)
+      expect(wrapper.text()).toContain('Odd one')
+      expect(wrapper.find('.section-hidden-message').exists()).toBe(false)
+    }
+  })
+
+  it('[#260:REQ-001] exposes the board root as #now-next-later-board for the toggle aria-controls', () => {
+    const wrapper = mountTracked(NowNextLaterBoard)
+    expect(wrapper.find('#now-next-later-board').exists()).toBe(true)
+  })
+
+  it('[#260:REQ-018] has no accessibility violations in the section-all-hidden state', async () => {
+    tasksState.tasks.value = [task(1, 'Low', 'low'), task(2, 'High', 'high', 'next')]
+    setFilter('low')
+    const wrapper = mountTracked(NowNextLaterBoard)
+    expect(wrapper.find('.section-hidden-message').exists()).toBe(true)
+    await expectNoAxeViolations(wrapper.element)
+  })
+
+  it('[#260:REQ-018] has no accessibility violations in the revealed state', async () => {
+    tasksState.tasks.value = [task(1, 'Low', 'low'), task(2, 'High', 'high', 'next')]
+    setFilter('low', true)
+    const wrapper = mountTracked(NowNextLaterBoard)
+    await expectNoAxeViolations(wrapper.element)
+  })
+})
+
 describe('App', () => {
   it('renders a NowNextLaterBoard after the header', () => {
     const wrapper = mountTracked(App)
@@ -539,6 +749,43 @@ describe('App', () => {
   })
 
   it('has no accessibility violations', async () => {
+    const wrapper = mountTracked(App)
+    await expectNoAxeViolations(wrapper.element)
+  })
+
+  it('[#260:REQ-021] renders exactly one reveal control, between the header and the board and outside every section', () => {
+    filterState.hiddenCount.value = 2
+    const wrapper = mountTracked(App)
+
+    const buttons = wrapper.findAll('.energy-filter-button')
+    expect(buttons).toHaveLength(1)
+    const button = buttons[0]!.element
+    expect(button.closest('section')).toBeNull()
+    expect(button.closest('.now-next-later-board')).toBeNull()
+
+    const header = wrapper.find('header').element
+    const board = wrapper.findComponent(NowNextLaterBoard).element
+    expect(Boolean(header.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+      true
+    )
+    expect(Boolean(button.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+      true
+    )
+  })
+
+  it('[#260:REQ-021] renders no reveal control when nothing is hidden', () => {
+    const wrapper = mountTracked(App)
+    expect(wrapper.find('.energy-filter-button').exists()).toBe(false)
+  })
+
+  it('[#260:REQ-021] the reveal control sits inside .app-background so it goes inert with the rest of the app', () => {
+    filterState.hiddenCount.value = 2
+    const wrapper = mountTracked(App)
+    expect(wrapper.find('.energy-filter-button').element.closest('.app-background')).not.toBeNull()
+  })
+
+  it('[#260:REQ-018] has no accessibility violations with the reveal control present', async () => {
+    filterState.hiddenCount.value = 2
     const wrapper = mountTracked(App)
     await expectNoAxeViolations(wrapper.element)
   })

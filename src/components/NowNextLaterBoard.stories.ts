@@ -6,6 +6,7 @@ import { useSectionCollapse } from '../composables/useSectionCollapse'
 import { useTasks } from '../composables/useTasks'
 import { useCelebration } from '../composables/useCelebration'
 import { useTaskDetail } from '../composables/useTaskDetail'
+import { useEnergyFilter } from '../composables/useEnergyFilter'
 
 interface FakeTask {
   id: number
@@ -13,6 +14,7 @@ interface FakeTask {
   section: 'now' | 'next' | 'later'
   done: boolean
   createdAt: number
+  energyLevel?: 'low' | 'medium' | 'high' | null
 }
 
 const sectionState = {
@@ -42,6 +44,18 @@ const taskDetailState = {
   open: fn(),
 }
 
+// Same shape as the visibility slice of tests/unit/now-next-later/components.test.ts's mocked
+// useEnergyFilter; the default (nothing selected, not revealed) leaves every existing story as-is.
+const filterState = {
+  hiddenCount: ref(0),
+  isRevealed: ref(false),
+  visibility: ref<{ selectedLevel: 'low' | 'medium' | 'high' | null; revealed: boolean }>({
+    selectedLevel: null,
+    revealed: false,
+  }),
+  toggleReveal: fn(),
+}
+
 const meta: Meta<typeof NowNextLaterBoard> = {
   title: 'Components/NowNextLaterBoard',
   component: NowNextLaterBoard,
@@ -56,6 +70,12 @@ const meta: Meta<typeof NowNextLaterBoard> = {
     mocked(useTaskDetail).mockReturnValue(
       taskDetailState as unknown as ReturnType<typeof useTaskDetail>
     )
+    mocked(useEnergyFilter).mockReturnValue(
+      filterState as unknown as ReturnType<typeof useEnergyFilter>
+    )
+    filterState.visibility.value = { selectedLevel: null, revealed: false }
+    filterState.hiddenCount.value = 0
+    filterState.isRevealed.value = false
   },
 }
 export default meta
@@ -152,5 +172,71 @@ export const MixedCollapsedExpanded: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'Expand Later' }))
     expect(sectionState.toggle).toHaveBeenCalledWith('later')
+  },
+}
+
+const energyTasks: FakeTask[] = [
+  { id: 1, name: 'Low energy task', section: 'now', done: false, createdAt: 1, energyLevel: 'low' },
+  { id: 2, name: 'No energy task', section: 'now', done: false, createdAt: 2, energyLevel: null },
+  {
+    id: 3,
+    name: 'Medium energy task',
+    section: 'next',
+    done: false,
+    createdAt: 3,
+    energyLevel: 'medium',
+  },
+  {
+    id: 4,
+    name: 'High energy task',
+    section: 'later',
+    done: false,
+    createdAt: 4,
+    energyLevel: 'high',
+  },
+]
+
+// [#260:REQ-001][#260:REQ-002][#260:REQ-011][#260:REQ-018] Low selected: Now keeps its Low and
+// no-energy tasks, Next (Medium only) and Later (High only) show the all-hidden message.
+export const HiddenByEnergyFilter: Story = {
+  beforeEach: () => {
+    resetSectionState()
+    tasksState.tasks.value = energyTasks
+    filterState.visibility.value = { selectedLevel: 'low', revealed: false }
+    filterState.hiddenCount.value = 2
+    filterState.isRevealed.value = false
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    expect(canvas.getAllByText('Tasks hidden by energy level')).toHaveLength(2)
+    expect(canvas.getByRole('button', { name: 'Low energy task' })).toBeVisible()
+    expect(canvas.getByRole('button', { name: 'No energy task' })).toBeVisible()
+    expect(canvas.queryByText('Medium energy task')).toBeNull()
+    expect(canvas.queryByText('High energy task')).toBeNull()
+    expect(canvas.queryByRole('checkbox', { name: 'Medium energy task' })).toBeNull()
+    expect(canvas.queryByRole('checkbox', { name: 'High energy task' })).toBeNull()
+  },
+}
+
+// [#260:REQ-006][#260:REQ-011][#260:REQ-018] Same tasks, revealed: everything renders, no message.
+export const HiddenTasksRevealed: Story = {
+  beforeEach: () => {
+    resetSectionState()
+    tasksState.tasks.value = energyTasks
+    filterState.visibility.value = { selectedLevel: 'low', revealed: true }
+    filterState.hiddenCount.value = 2
+    filterState.isRevealed.value = true
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const name of [
+      'Low energy task',
+      'No energy task',
+      'Medium energy task',
+      'High energy task',
+    ]) {
+      expect(canvas.getByRole('button', { name })).toBeVisible()
+    }
+    expect(canvas.queryByText('Tasks hidden by energy level')).toBeNull()
   },
 }
